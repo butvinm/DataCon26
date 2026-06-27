@@ -4,3 +4,4 @@ __pycache__/
 .venv/
 .env
 core/cache/
+solution/pubchem_cache.json
