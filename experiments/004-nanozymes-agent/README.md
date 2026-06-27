@@ -20,27 +20,29 @@ nanozymes (19-paper frozen subset, `core/subsets/nanozymes.json`).
 
 Single-call `claude -p` agent (`claude-sonnet-4-6`, table-aware prompt) over the 19-paper frozen subset.
 
-**Headline Macro-F1, 3 runs:** `[0.393, 0.3751, 0.456]` → **mean 0.4080 ± 0.0347 (min 0.3751, max 0.4560)**. Baseline (recomputed over the same 19 papers) = **0.2538**. Mean delta = **+0.1542**. Even the worst run (0.3751) beats the baseline by +0.12, so the win clears the run-to-run band.
+> **Re-measured after the NUL-byte fix** (`core/agent.py` now strips `\x00` before the `claude -p` call). The original run had embedded-NUL crashes on 6 of 19 papers — `core.harness` caught them so those papers contributed only misses, badly depressing the score (original 3-run mean was 0.408 ± 0.035). Numbers below are the corrected re-measurement.
+
+**Headline Macro-F1, 3 runs:** `[0.6008, 0.5164, 0.5627]` → **mean 0.5600 ± 0.0345 (min 0.5164, max 0.6008)**. Baseline (recomputed over the same 19 papers) = **0.2538**. Mean delta = **+0.3062**. Even the worst run (0.5164) beats the baseline by +0.26.
 
 Per-field F1 (representative run 1 vs baseline; full numbers in `results.csv`):
 
-| Field | Ours | Base | Δ | | Field | Ours | Base | Δ |
-|---|--:|--:|--:|---|---|--:|--:|--:|
-| formula | 0.466 | 0.459 | +0.01 | | c_min | 0.184 | 0.183 | +0.00 |
-| activity | 0.519 | 0.569 | −0.05 | | c_max | 0.184 | 0.156 | +0.03 |
-| syngony | 0.414 | 0.090 | **+0.32** | | c_const | 0.436 | 0.199 | **+0.24** |
-| length | 0.466 | 0.416 | +0.05 | | c_const_unit | 0.462 | 0.216 | **+0.25** |
-| width | 0.466 | 0.318 | +0.15 | | ccat_value | 0.395 | 0.197 | **+0.20** |
-| depth | 0.466 | 0.000 | **+0.47** | | ccat_unit | 0.105 | 0.045 | +0.06 |
-| surface | 0.414 | 0.035 | **+0.38** | | ph | 0.519 | 0.420 | +0.10 |
-| km_value | 0.466 | 0.438 | +0.03 | | temperature | 0.466 | 0.000 | **+0.47** |
-| km_unit | 0.519 | 0.423 | +0.10 | | reaction_type | 0.519 | 0.382 | +0.14 |
-| vmax_value | 0.211 | 0.350 | −0.14 | | vmax_unit | 0.184 | 0.180 | +0.00 |
+| Field      |  Ours |  Base |         Δ |     | Field         |  Ours |  Base |         Δ |
+| ---------- | ----: | ----: | --------: | --- | ------------- | ----: | ----: | --------: |
+| formula    | 0.729 | 0.459 | **+0.27** |     | c_min         | 0.329 | 0.183 |     +0.15 |
+| activity   | 0.782 | 0.569 | **+0.21** |     | c_max         | 0.276 | 0.156 |     +0.12 |
+| syngony    | 0.677 | 0.090 | **+0.59** |     | c_const       | 0.673 | 0.199 | **+0.47** |
+| length     | 0.714 | 0.416 | **+0.30** |     | c_const_unit  | 0.673 | 0.216 | **+0.46** |
+| width      | 0.729 | 0.318 | **+0.41** |     | ccat_value    | 0.579 | 0.197 | **+0.38** |
+| depth      | 0.729 | 0.000 | **+0.73** |     | ccat_unit     | 0.158 | 0.045 |     +0.11 |
+| surface    | 0.677 | 0.035 | **+0.64** |     | ph            | 0.742 | 0.420 | **+0.32** |
+| km_value   | 0.729 | 0.438 | **+0.29** |     | temperature   | 0.677 | 0.000 | **+0.68** |
+| km_unit    | 0.677 | 0.423 | **+0.25** |     | reaction_type | 0.782 | 0.382 | **+0.40** |
+| vmax_value | 0.395 | 0.350 |     +0.05 |     | vmax_unit     | 0.289 | 0.180 |     +0.11 |
 
 ## Conclusion
 
-**Keep — nanozymes baseline beaten.** Mean Macro-F1 **0.408 ± 0.035 vs 0.2538 (+0.154)**, with even the worst of 3 runs clearing the baseline. This is the second won domain and the **nanomaterials** track, so it earns the +10 both-directions bonus + 5/domain.
+**Keep — nanozymes baseline beaten decisively.** Mean Macro-F1 **0.560 ± 0.035 vs 0.2538 (+0.306)**, even the worst of 3 runs clearing the baseline by +0.26. Second won domain and the **nanomaterials** track → earns the +10 both-directions bonus + 5/domain.
 
-What drove it: the agent recovered fields the single-agent baseline missed entirely — `depth` and `temperature` (0.00 → 0.47), `surface` (0.04 → 0.41), `syngony` (0.09 → 0.41), and the catalyst-concentration fields `c_const`/`c_const_unit`/`ccat_value` (~+0.2 each) — i.e. table-aware extraction of the kinetics/conditions tables paid off. Weakest fields: `vmax_value` (−0.14 vs base) and `vmax_unit`/`ccat_unit`/`c_min`/`c_max` (~0.1–0.2) — Vmax magnitudes/units vary a lot in how papers report them (per-mass vs per-concentration, scientific notation), so exact-string matching is hard there.
+What drove it: table-aware extraction recovered fields the single-agent baseline missed entirely — `temperature`/`depth` (0.00 → ~~0.7), `surface` (0.04 → 0.68), `syngony` (0.09 → 0.68), and the catalyst-condition fields `c_const`/`c_const_unit`/`ccat_value` (~~+0.4 each). Nearly every field improved. Weakest remaining: `vmax_value` (+0.05), `ccat_unit`, `c_max` — Vmax magnitudes/units vary a lot in how papers report them (per-mass vs per-concentration, scientific notation), so exact-string matching stays hard there; a `vmax`/units-normalization follow-up (005) is the obvious next lever, though nanozymes is already a comfortable win.
 
-Caveats / follow-ups: (1) variance is much higher than cocrystals (±0.035 vs ±0.001) — expected, since many numeric/unit fields are extraction-sensitive; the win is safe but report the spread. (2) `run.log` shows a `ValueError: embedded null byte` — at least one paper's markdown contained a NUL, which made its `claude -p` subprocess call raise; `core.harness` caught it so that paper contributed only misses, slightly depressing the score. A trivial fix (strip NULs from markdown before the call, in a future agent) would recover it. (3) 005 could chase `vmax`/units normalization, but nanozymes is already a comfortable win — lower priority than breadth/polish.
+Variance is higher than cocrystals (±0.035 vs ±0.001) — expected given many extraction-sensitive numeric/unit fields — but the win is safe (worst run 0.516 ≫ 0.254).

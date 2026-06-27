@@ -19,7 +19,7 @@ OUT = ROOT / 'assets' / 'results.png'
 # domain: (ours_mean, ours_std, subset_baseline, published_fullset_baseline, subset_n)
 RESULTS = {
     'Co-crystals\n(small molecules)': (0.478, 0.001, 0.345, 0.296, 9),
-    'Nanozymes\n(nanomaterials)': (0.408, 0.035, 0.2538, 0.164, 19),
+    'Nanozymes\n(nanomaterials)': (0.560, 0.035, 0.2538, 0.164, 19),
 }
 
 

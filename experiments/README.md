@@ -24,11 +24,11 @@ Cross-cutting discipline: keep the bench frozen, trust only deltas above run-to-
 | 001 | baseline-agent  | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)             | keep     |
 | 002 | smiles-canon    | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020)     | discard  |
 | 003 | name-to-smiles  | cocrystals | Resolve extracted names → SMILES (PubChem)     | 0.345 → **0.478 ± 0.001 (+0.133)** | **keep** |
-| 004 | nanozymes-agent | nanozymes  | Port a table-aware agent to the nano track     | 0.254 → **0.408 ± 0.035 (+0.154)** | **keep** |
+| 004 | nanozymes-agent | nanozymes  | Port a table-aware agent to the nano track     | 0.254 → **0.560 ± 0.035 (+0.306)** | **keep** |
 
 > **Milestone (003): cocrystals baseline beaten.** Macro-F1 0.478 vs 0.345 over the 9-paper subset (+0.133, ~38% relative, far outside the ±0.001 noise band). Recipe = 001 base agent + deterministic PubChem name→SMILES resolution + RDKit canonicalization. Carry the resolution step forward into all future cocrystals experiments.
 >
-> **Milestone (004): both directions covered.** Nanozymes (nanomaterials track) Macro-F1 0.408 ± 0.035 vs 0.254 over the 19-paper subset (+0.154; even the worst of 3 runs beats baseline). Two won domains across both ChemX directions → unlocks the **+10 both-directions bonus + 5/domain**. Win driven by table-aware extraction recovering fields the baseline missed entirely (depth/temperature 0→0.47, surface, syngony, catalyst-conc fields).
+> **Milestone (004): both directions covered.** Nanozymes (nanomaterials track) Macro-F1 **0.560 ± 0.035 vs 0.254** over the 19-paper subset (+0.306; worst of 3 runs 0.516 still beats baseline). Two won domains across both ChemX directions → unlocks the **+10 both-directions bonus + 5/domain**. Win driven by table-aware extraction recovering fields the baseline missed entirely (temperature/depth 0→~0.7, surface, syngony, catalyst-conc fields). _(Number re-measured after the `core/agent.py` NUL-byte fix; the original run scored 0.408 because 6/19 papers crashed on embedded NULs and were counted as all-misses.)_
 
 ## Conclusions & next actions
 
