@@ -19,9 +19,10 @@ Cross-cutting discipline: keep the bench frozen, trust only deltas above run-to-
 
 ## Summary
 
-| #   | Slug           | Domain(s)  | Goal                                          | Macro-F1 (base → exp)  | Decision |
-| --- | -------------- | ---------- | --------------------------------------------- | ---------------------- | -------- |
-| 001 | baseline-agent | cocrystals | Establish our starting point; prove JSON path | 0.345 → 0.324 (−0.021) | keep     |
+| #   | Slug           | Domain(s)  | Goal                                           | Macro-F1 (base → exp)          | Decision |
+| --- | -------------- | ---------- | ---------------------------------------------- | ------------------------------ | -------- |
+| 001 | baseline-agent | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)         | keep     |
+| 002 | smiles-canon   | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020) | discard  |
 
 ## Conclusions & next actions
 
@@ -35,11 +36,19 @@ Three gaps, in priority order:
 
 Also worth doing soon: confirm the run-to-run noise band (a few repeats of 001) so future deltas are judged against real noise, not a guess.
 
+**After 002 (SMILES canonicalization — discarded, but a key diagnosis):** Canonicalization was a measurable **no-op** (Macro-F1 0.325 ± 0.001, still ~0.02 _below_ baseline). Root cause, diagnosed concretely: the model emits `NOT_DETECTED` for **every** SMILES, so there is nothing to canonicalize. Why — a **sourcing mismatch**: every gold SMILES has `_origin ∈ {chart, figure, scheme}` (annotators derived structures from figures), but our prompt forbids deriving SMILES from figures and the papers print no SMILES as text. A compliant text-only agent literally cannot produce them. The noise band is now measured: **±0.001** over 3 runs — tiny, so real deltas are easy to detect.
+
+This redirects the SMILES lever:
+
+1. **→ 003: name→SMILES resolution (highest leverage).** Drug/coformer _names_ extract well (name_drug 0.52, name_coformer 0.63). Resolve those names to SMILES via a tool (PubChem / OPSIN), then canonicalize (002's step finally pays off, since tool SMILES render differently from the figure-derived gold). The math: lighting up both SMILES fields to ~0.4 lifts Macro-F1 to ~0.43 — decisively past 0.345.
+2. **Close the base-agent gap (later).** Independently of SMILES, we trail baseline on `name_cocrystal` / `ratio_cocrystal` / `photostability_change` — a prompt-quality experiment for 004+.
+
 ## Backlog — hypotheses & open questions
 
 Carried-forward ideas and known issues, queued so they steer experiment selection. Promote an item to a numbered experiment when we act on it.
 
-- **Canonicalize SMILES inside `extract()`.** The bench scores gold SMILES as RDKit-canonical but predictions raw (`core/README.md` → "Known asymmetry"), which is why the baseline scores `SMILES* F1 = 0.0` on cocrystals / complexes / benzimidazole / oxazolidinone. Hypothesis: running RDKit canonicalization in the agent's output lifts those fields from 0.0 with little effort — likely the cheapest points available. Test on cocrystals first (`SMILES_drug`, `SMILES_coformer`).
+- **Canonicalize SMILES inside `extract()`** — _tried in 002, insufficient alone._ On cocrystals the model emits no SMILES to canonicalize (gold is figure-sourced; prompt forbids deriving from figures). Canonicalization is kept as the necessary partner to any SMILES-producing change, but is a no-op on its own here. May still matter on domains where papers print SMILES as text (oxazolidinone/benzimidazole) — re-test there.
+- **Name→SMILES resolution (→ 003).** Resolve extracted `name_drug`/`name_coformer` to SMILES via a tool (PubChem name lookup / OPSIN for IUPAC), then canonicalize. The principled way to move `SMILES_*` off 0.0 when structures live in figures. Watch for: ambiguous/trade names, tool network access, and over-resolving (don't invent a SMILES for a name the paper didn't give).
 - **Port + validate magnetic/seltox scoring.** These two are scored by ChemX over a fixed article list (in ChemX `constants.py` as `MAGNETIC_ARTICLES`/`SELTOX_ARTICLES`) with a fiddly pdf-key reconciliation (pred `1_2736303` vs list `1.2736303.pdf`). Needs porting + reproducing `metrics_{magnetic,seltox}_from_single_agent.csv` to ~1e-16 before either is comparable. Blocks targeting Nanomag (0.034, easiest-win bonus).
 
 ## Resolved
