@@ -19,13 +19,21 @@ Cross-cutting discipline: keep the bench frozen, trust only deltas above run-to-
 
 ## Summary
 
-| #          | Slug | Domain(s) | Goal | Macro-F1 (base → exp) | Decision |
-| ---------- | ---- | --------- | ---- | --------------------- | -------- |
-| _none yet_ |      |           |      |                       |          |
+| #   | Slug           | Domain(s)  | Goal                                          | Macro-F1 (base → exp)  | Decision |
+| --- | -------------- | ---------- | --------------------------------------------- | ---------------------- | -------- |
+| 001 | baseline-agent | cocrystals | Establish our starting point; prove JSON path | 0.345 → 0.324 (−0.021) | keep     |
 
 ## Conclusions & next actions
 
-<Synthesis after each wave: what worked, what didn't, which techniques to combine, what to try next.>
+**After 001 (cocrystals baseline):** Our stack reaches parity with ChemX's single-agent on cocrystals — Macro-F1 0.324 vs 0.345 over the 9 frozen papers, a statistical tie on a single nondeterministic run. The hermetic single-call path (`core.agent.run_claude`, `claude-sonnet-4-6`, `max_turns=1`) is **proven**: 9/9 papers returned valid fence-free JSON, zero parse failures. We already beat baseline on `name_coformer` (0.630 vs 0.222).
+
+Three gaps, in priority order:
+
+1. **SMILES canonicalization (→ 002, highest leverage).** `SMILES_drug`/`SMILES_coformer` score ~0 for us and the baseline because `core.eval` canonicalizes gold SMILES but matches predictions raw. RDKit-canonicalizing predicted SMILES inside `extract()` is the clean, principled fix — and these fields are currently free points.
+2. **`photostability_change` floored at 0.111 (lower priority, overfitting risk).** Gold mixes surface forms (`increases`/`decrease`/`does not change`); our singular-only contract misses correct-meaning predictions. Mapping outputs to the gold's exact strings could win the field but edges toward fitting the annotation convention — handle carefully, not first.
+3. **Under/over-extraction (prompt tightening).** 3 papers returned `[]` despite gold rows (dhakar2019 is nanosponges, arguably not classic cocrystals); diniz2024 over-extracted (10 vs 5). A recall/precision follow-up.
+
+Also worth doing soon: confirm the run-to-run noise band (a few repeats of 001) so future deltas are judged against real noise, not a guess.
 
 ## Backlog — hypotheses & open questions
 
