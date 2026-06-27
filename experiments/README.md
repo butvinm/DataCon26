@@ -19,12 +19,13 @@ Cross-cutting discipline: keep the bench frozen, trust only deltas above run-to-
 
 ## Summary
 
-| #   | Slug            | Domain(s)  | Goal                                           | Macro-F1 (base → exp)              | Decision |
-| --- | --------------- | ---------- | ---------------------------------------------- | ---------------------------------- | -------- |
-| 001 | baseline-agent  | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)             | keep     |
-| 002 | smiles-canon    | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020)     | discard  |
-| 003 | name-to-smiles  | cocrystals | Resolve extracted names → SMILES (PubChem)     | 0.345 → **0.478 ± 0.001 (+0.133)** | **keep** |
-| 004 | nanozymes-agent | nanozymes  | Port a table-aware agent to the nano track     | 0.254 → **0.560 ± 0.035 (+0.306)** | **keep** |
+| #   | Slug               | Domain(s)  | Goal                                           | Macro-F1 (base → exp)                    | Decision |
+| --- | ------------------ | ---------- | ---------------------------------------------- | ---------------------------------------- | -------- |
+| 001 | baseline-agent     | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)                   | keep     |
+| 002 | smiles-canon       | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020)           | discard  |
+| 003 | name-to-smiles     | cocrystals | Resolve extracted names → SMILES (PubChem)     | 0.345 → **0.478 ± 0.001 (+0.133)**       | **keep** |
+| 004 | nanozymes-agent    | nanozymes  | Port a table-aware agent to the nano track     | 0.254 → **0.560 ± 0.035 (+0.306)**       | **keep** |
+| 005 | standardize-output | nanozymes  | Representation-standardization post-step       | +0.0097 over 004 (deterministic, paired) | **keep** |
 
 > **Milestone (003): cocrystals baseline beaten.** Macro-F1 0.478 vs 0.345 over the 9-paper subset (+0.133, ~38% relative, far outside the ±0.001 noise band). Recipe = 001 base agent + deterministic PubChem name→SMILES resolution + RDKit canonicalization. Carry the resolution step forward into all future cocrystals experiments.
 >
@@ -55,13 +56,16 @@ This redirects the SMILES lever:
 
 **After 004 (nanozymes — KEEP, baseline beaten +0.154):** Both A and B are now done — web UI shipped (Phase 4) and nanozymes won. Macro-F1 **0.408 ± 0.035 vs 0.254** over 19 papers; a plain table-aware single-call agent (no name→SMILES) recovered fields the baseline scored 0 on (depth, temperature) and the catalyst-condition fields. Higher variance (±0.035) than cocrystals — many numeric/unit fields are extraction-sensitive — but the win is safe (worst run 0.375 > 0.254). Two won domains, both directions, web UI, README ⇒ **all required deliverables + the both-directions bonus secured.** Remaining is pure upside: more +5 domains (need the nanomag/seltox eval port), scaling subsets toward full OA sets for stronger headline numbers, and presentation polish. Minor known bug: NUL bytes in some nanozyme paper markdown crash that paper's `claude -p` call (caught by harness → counted as misses); stripping NULs before the call would lift 004 slightly.
 
+**After NUL fix + 005:** The NUL bug was fixed in `core/agent.py` (strip `\x00` before the call) and nanozymes **re-measured to 0.560 ± 0.035** (6/19 papers were crashing → all-misses; original 0.408 was a NUL artifact). Experiment **005** then added a representation-standardization post-step on the nanozymes agent: a single, provably-safe rule (micro-sign `µ`/U+00B5 → `μ`/U+03BC, the model's own inconsistent glyph → gold's consistent one) for a **deterministic +0.0097 macro-F1** (paired design cancels agent noise). Notably, 005 _rejected_ four other "fixes" (dash unification, spacing, case-folding, scaling factors) because gold is internally inconsistent on them — chasing them would fit the answer key, not standardize. A textbook honest result: small, isolated, generalizable, no overfitting — good material for the presentation's "rigor" story.
+
 ## Backlog — hypotheses & open questions
 
 Carried-forward ideas and known issues, queued so they steer experiment selection. Promote an item to a numbered experiment when we act on it.
 
 - **Canonicalize SMILES inside `extract()`** — _tried in 002, insufficient alone._ On cocrystals the model emits no SMILES to canonicalize (gold is figure-sourced; prompt forbids deriving from figures). Canonicalization is kept as the necessary partner to any SMILES-producing change, but is a no-op on its own here. May still matter on domains where papers print SMILES as text (oxazolidinone/benzimidazole) — re-test there.
 - **Name→SMILES resolution (→ 003).** Resolve extracted `name_drug`/`name_coformer` to SMILES via a tool (PubChem name lookup / OPSIN for IUPAC), then canonicalize. The principled way to move `SMILES_*` off 0.0 when structures live in figures. Watch for: ambiguous/trade names, tool network access, and over-resolving (don't invent a SMILES for a name the paper didn't give).
-- **Port + validate magnetic/seltox scoring.** These two are scored by ChemX over a fixed article list (in ChemX `constants.py` as `MAGNETIC_ARTICLES`/`SELTOX_ARTICLES`) with a fiddly pdf-key reconciliation (pred `1_2736303` vs list `1.2736303.pdf`). Needs porting + reproducing `metrics_{magnetic,seltox}_from_single_agent.csv` to ~1e-16 before either is comparable. Blocks targeting Nanomag (0.034, easiest-win bonus).
+- **Port + validate magnetic/seltox scoring** — _done (honest/approximate)._ Vendored gold + baselines; verbatim ChemX fixed-article lists (58/65). ChemX's real eval `.npy` lists aren't public (appear ~2 entries longer), so we reproduce 0.034/0.045 only approximately and deliberately do not fabricate the missing IDs; `validate_eval` keeps cocrystals+nanozymes as the strict 1e-16 proof and treats magnetic/seltox as informational. Magnetic/seltox experiments can now run on our own sourced subsets like other domains.
+- **Micro-sign canonicalization is a free, general unit-field win (from 005).** `µ`(U+00B5)→`μ`(U+03BC) is the model's-glyph→gold's-glyph normalization; gold consistently uses U+03BC. Worth carrying into any unit-heavy domain (seltox/synergy/cytotox have µ units). Monotonic-safe. Other representation rules (dashes/spacing/case) are NOT safe — gold is inconsistent on them.
 
 ## Resolved
 
