@@ -1,161 +1,106 @@
-# DataCon'26 — Финальная задача
+# ChemX extraction — DataCon'26 solution
 
-## 🧪 О проекте
+A system that extracts structured chemical data from scientific paper PDFs and **beats the ChemX single-agent baseline** on the cocrystals domain. It is built as a stream of small, scoped experiments scored against a frozen, ChemX-faithful bench, so every reported gain is attributable to a technique and not to a moved ruler.
 
-Финальная задача DataCon'26 посвящена **автоматической экстракции химических данных из научной литературы**.
+The original task specification (in Russian) is preserved verbatim in [`docs/TASK.md`](./docs/TASK.md).
 
-Химия — одна из наиболее насыщенных данными наук, однако большая часть экспериментальных результатов по-прежнему хранится в виде неструктурированного текста в PDF-статьях. Автоматическое извлечение структурированной информации из таких источников открывает путь к созданию баз данных химических соединений и разработке предсказательных моделей.
+## Results
 
-В основе задачи лежит бенчмарк **[ChemX](https://github.com/ai-chem/ChemX)** — первый систематический бенчмарк для оценки систем извлечения информации из химических публикаций, созданный Центром ИИ в химии и опубликованный на NeurIPS 2025. Бенчмарк охватывает **10 датасетов** по двум направлениям: малые молекулы и наноматериалы. Каждый датасет содержит тексты научных статей и соответствующие им структурированные аннотации с химическими свойствами соединений.
+All numbers are measured with `core/eval.py`, a faithful port of ChemX's scorer that reproduces the published per-field metrics to ~1e-16 — so the comparison against the baseline is honest, not approximate. Because the system runs on open-access PDFs we could source, metrics are reported over a **frozen open-access subset** per domain, and the baseline is **recomputed over that same subset** (not the paper's full-set number) for an apples-to-apples delta.
 
-<img src="im1.jpg" width="600"/>
+| Domain     | Subset         | Our Macro-F1      | Subset baseline | Delta      | Status                          |
+| ---------- | -------------- | ----------------- | --------------- | ---------- | ------------------------------- |
+| Cocrystals | 9 open-access  | **0.478 ± 0.001** | 0.345           | **+0.133** | Shipped — baseline beaten       |
+| Nanozymes  | 19 open-access | —                 | 0.2538          | —          | Bench-ready, experiment pending |
 
-Участники должны разработать собственную систему экстракции, которая **превзойдёт базовый подход single-agent**, опубликованный в статье ChemX (NeurIPS 2025), и продемонстрировать её работу через веб-интерфейс.
+- **Cocrystals (shipped):** Macro-F1 **0.478 ± 0.001** vs the **0.345** subset-recomputed single-agent baseline (**+0.133**, ~38% relative), measured over 3 runs on a 9-paper open-access subset — far outside the ±0.001 run-to-run noise band. Note the 0.345 is the baseline recomputed over the 9 sourced open-access papers, not ChemX's full-set published 0.296.
+- **Nanozymes (bench-ready):** the scorer reproduces ChemX's published **0.164** to ~1e-16, a 19-paper open-access subset is frozen, and the subset baseline is **0.2538**. The extraction experiment for this domain is not yet run.
 
----
+The ChemX-published full-set single-agent baselines this task asks us to beat are listed in [`docs/TASK.md`](./docs/TASK.md) (cocrystals 0.296, nanozymes 0.164).
 
-## ⚙️ Пайплайн
+## How it works
+
+A paper PDF flows through a fixed pipeline:
 
 ```
-  Научная статья (PDF)
-          │
-          ▼
-  ┌───────────────────┐
-  │   Предобработка   │  парсинг PDF, извлечение текста / изображений
-  └────────┬──────────┘
-           │
-           ▼
-  ┌───────────────────┐
-  │    Экстракция     │  LLM, fine-tuning, multi-agent, RAG,
-  │                   │  классические NLP-методы или их комбинация
-  └────────┬──────────┘
-           │
-           ▼
-  ┌───────────────────┐
-  │  Оценка качества  │  Precision, Recall, Macro-F1 по полям домена;
-  │  и сравнение с    │  сопоставление с метриками single-agent
-  │  ChemX            │  бейзлайна из статьи ChemX
-  └────────┬──────────┘
-           │
-           ▼
-  ┌───────────────────┐
-  │  Веб-интерфейс    │  загрузка статьи → просмотр извлечённых данных
-  └───────────────────┘
+paper.pdf
+   │
+   ▼  docling parse  (OCR off, table structure on; born-digital papers → markdown)
+   │
+   ▼  hermetic `claude -p` agent  (claude-sonnet-4-6, one call/paper, firm JSON-output prompt)
+   │
+   ▼  JSON rows  (exactly the domain's scored schema columns)
+   │
+   ▼  PubChem name→SMILES resolution + RDKit canonicalization  (cocrystals)
+   │
+   ▼  structured records → table / CSV
 ```
 
-Выбор технологий на каждом этапе полностью свободен.
+**Hermetic agent.** The extraction LLM is Claude Code in headless mode (`claude -p`), the only model access available. `core/agent.py` runs it **isolated** from the developer's `~/.claude/` and this repo's `.claude/`/`CLAUDE.md`: a temp `CLAUDE_CONFIG_DIR` containing **only** a copy of the OAuth credential, a clean sandbox cwd outside the repo tree, and `--setting-sources ""`. No global hooks, skills, MCP, or project instructions leak into the agent, so an extraction is reproducible on a judge's machine. The agent is an LLM and therefore nondeterministic by design — we report mean ± spread rather than a single number.
 
----
+**The key insight (name→SMILES).** Cocrystal gold SMILES are figure-sourced — annotators read structures off charts/figures/schemes — so a text-only agent that is forbidden from inventing SMILES from figures literally cannot emit them, and those fields score ~0 for both us and the baseline. But the agent names the drug and coformer well, and a **name resolves deterministically to a structure**: `solution/extractor.py` resolves each extracted compound name via PubChem PUG-REST and RDKit-canonicalizes the result. Guardrails: resolve only when a name is actually present, never invent on lookup failure (leave `NOT_DETECTED`), and cache lookups. This lit up both SMILES fields (`SMILES_drug` 0→0.444, `SMILES_coformer` 0→0.625) and is what carries the domain past baseline.
 
-## 📋 Описание задачи
+**The frozen bench.** `core/eval.py` is the only scorer — a faithful port of ChemX's `metric_calc.py` (per-article, column-wise multiset string matching; Macro-F1 = mean per-field F1). `core/baseline.py` recomputes the single-agent baseline over the **same** frozen subset, so a reported delta compares two systems on one ruler and one paper set. See [`core/README.md`](./core/README.md) for the bench's faithfulness guarantees and a deliberate gold/prediction asymmetry it inherits from ChemX.
 
-### Датасеты ChemX
+## Setup & run
 
-Бенчмарк содержит 10 датасетов, разделённых на два направления.
+### Install
 
-Каждый датасет — это таблица, где **одна строка соответствует одному извлечённому химическому объекту** (соединению, наноматериалу или экспериментальному измерению) из конкретной научной статьи. Столбцы делятся на два типа:
-- **Химические поля** — целевые значения, которые нужно извлечь: структура молекулы (SMILES), измеренные свойства (концентрации, размеры, активности и т. д.), условия эксперимента.
-- **Поля источника** — откуда взяты данные: DOI статьи, номер страницы, раздел, тип источника (текст / таблица / рисунок).
+```
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
 
-Задача системы экстракции — по тексту статьи воспроизвести химические поля для каждого объекта. Поля источника в оценке не участвуют. **Размер** в таблицах ниже — количество строк (извлечённых объектов) в датасете.
+### Auth
 
-**Малые молекулы**
+The extractor drives `claude -p`, so it needs a logged-in Claude Code (`claude login`) — the credential lives at `~/.claude/.credentials.json`. The hermetic runner copies **just that credential** into an isolated config dir; it never reads or mutates your global Claude Code setup.
 
-| Датасет | Описание | Размер |
-|---|---|---|
-| [EyeDrops](https://huggingface.co/datasets/ai-chem/EyeDrops) | Проницаемость роговицы и липофильность препаратов для глазных капель | 163 |
-| [Benzimidazoles](https://huggingface.co/datasets/ai-chem/Benzimidazoles) | Антибактериальная активность (MIC) производных бензимидазола | 1 720 |
-| [Oxazolidinones](https://huggingface.co/datasets/ai-chem/Oxazolidinones) | Антибактериальная активность (pMIC) производных оксазолидинона | 2 920 |
-| [Co-crystals](https://huggingface.co/datasets/ai-chem/Co-crystals) | Свойства фармацевтических сокристаллов (растворимость, фотостабильность) | 70 |
-| [Complexes](https://huggingface.co/datasets/ai-chem/Complexes) | Металло-лигандные комплексы для радиофармацевтики | 907 |
+### Web UI
 
-**Наноматериалы**
+```
+PYTHONPATH=. .venv/bin/streamlit run app/streamlit_app.py
+```
 
-| Датасет | Описание | Размер |
-|---|---|---|
-| [Nanozymes](https://huggingface.co/datasets/ai-chem/Nanozymes) | Наночастицы с ферментоподобной активностью (кинетика, условия реакции) | 1 140 |
-| [Synergy](https://huggingface.co/datasets/ai-chem/Synergy) | Синергетический антимикробный эффект наночастиц и антибиотиков | 3 230 |
-| [Nanomag](https://huggingface.co/datasets/ai-chem/Nanomag) | Магнитные и биомедицинские свойства магнитных наночастиц | 2 580 |
-| [Cytotox](https://huggingface.co/datasets/ai-chem/Cytotox) | Цитотоксичность наночастиц (жизнеспособность клеток) | 5 480 |
-| [SelTox](https://huggingface.co/datasets/ai-chem/SelTox) | Антимикробная активность и токсичность наночастиц серебра | 3 240 |
+Upload a cocrystals paper PDF → it is parsed with docling, extracted with the shipped recipe, and shown as a table with a CSV download.
 
-### Бейзлайн
+### Reproduce the bench validation
 
-В статье ChemX для каждого домена опубликованы метрики подхода **single-agent**. Его архитектура:
+Prove `core/eval.py` reproduces ChemX's published scorer to ~1e-16 (cocrystals → 0.2956 ≈ published 0.296; nanozymes → 0.164038 ≈ published 0.164):
 
-1. **Предобработка PDF** — библиотека [`marker-pdf`](https://github.com/VikParuchuri/marker) конвертирует статью в Markdown, сохраняя структуру документа: текст и таблицы переводятся в Markdown, для изображений генерируются локальные пути, которые вставляются на соответствующие позиции в документе.
-2. **Описание изображений** — каждое извлечённое изображение обрабатывается моделью `gpt-4o-2024-11-20` с помощью специального промпта для описания. Результат вставляется в Markdown внутри тегов `<DESCRIPTION_FROM_IMAGE>`, формируя файл `described.md`.
-3. **Извлечение информации** — итоговый `described.md` передаётся модели `gpt-4.1-mini-2025-04-14`, которая извлекает структурированные данные в формате датасета ChemX и сохраняет результат в CSV-файл.
+```
+.venv/bin/python -m scripts.validate_eval --dataset cocrystals
+.venv/bin/python -m scripts.validate_eval --dataset nanozymes
+```
 
-**Цель — превзойти метрики single-agent хотя бы на одном домене.** За каждый дополнительный домен начисляются бонусные баллы.
+### Assemble an eval set (data-prep, not part of the task)
 
-| Домен | Направление | Macro-F1 (single-agent) |
-|---|---|:---:|
-| Benzimidazoles | Малые молекулы | 0.217 |
-| Oxazolidinones | Малые молекулы | 0.491 |
-| Co-crystals | Малые молекулы | 0.296 |
-| Complexes | Малые молекулы | 0.290 |
-| Nanozymes | Наноматериалы | 0.164 |
-| Synergy | Наноматериалы | 0.080 |
-| Nanomag | Наноматериалы | 0.034 |
-| Cytotox | Наноматериалы | 0.182 |
-| SelTox | Наноматериалы | 0.045 |
+PDF sourcing is **not** part of the task — the system is given a PDF. To assemble a local eval set for self-scoring, `scripts/fetch_pdfs.py` fetches open-access PDFs by DOI (Unpaywall) into `core/cache/pdfs/`, and `scripts/prepare_papers.py` parses them and freezes the subset that parses. Publishers often bot-block datacenter IPs; whatever can't be fetched is listed for manual drop-in. PDFs are user-provided.
 
-Подробные метрики (Precision, Recall, F1 по каждому полю) для каждого домена и каждой экстрагированной величины доступны в папке [`metrics/`](./metrics).
+```
+.venv/bin/python -m scripts.fetch_pdfs --dataset cocrystals
+.venv/bin/python -m scripts.prepare_papers --dataset cocrystals
+```
 
+## Repo structure
 
-### Метрика оценки
+```
+core/          # frozen ChemX-faithful bench — import-only (eval.py scorer, baseline.py, papers.py docling parse, agent.py hermetic runner)
+solution/      # the shipped extractor (winning experiment 003, promoted) + per-domain prompts
+app/           # Streamlit web UI: upload PDF → table + CSV
+experiments/   # the research ledger: 001/002/003 + the global README ledger and contract template
+scripts/       # validate_eval, fetch_pdfs, prepare_papers (bench validation + data-prep)
+tests/         # gold fixtures + tests
+metrics/       # ChemX published single-agent per-field metrics (the numbers to beat)
+docs/          # TASK.md — the original task spec, verbatim
+```
 
-Качество экстракции оценивается по схеме ChemX:
+## Experiment workflow
 
-- **Precision, Recall, F1** для каждого поля записи
-- **Macro-F1** — усреднённый F1 по всем полям домена (основная метрика сравнения с бейзлайном)
+The solution was not built directly — it grew through scoped **experiments**, each a single measurable variation (reproduce the baseline, try a technique, swap a model) defined before it runs and scored on the frozen bench. Each lives in its own disjoint `experiments/NNN-slug/`, records the `main` commit it forked from, and contributes one row to the global ledger in [`experiments/README.md`](./experiments/README.md). The shipped cocrystals recipe is experiment 003 (001 proved the hermetic JSON path, 002 falsified naive SMILES canonicalization and diagnosed the figure-sourced-SMILES problem, 003 added name→SMILES resolution and won). The full rules — the hermetic runner, invariants, and lifecycle — are in [`CLAUDE.md`](./CLAUDE.md).
 
-### Требования к решению
+## Limitations (honest)
 
-1. **Система экстракции** — любые технологии и подходы.
-2. **Веб-интерфейс** — приложение, позволяющее загрузить PDF-статью и получить извлечённые данные в табличном виде.
-3. **Репозиторий** — воспроизводимый код, инструкция по запуску (`README`), зафиксированные зависимости.
-4. **Финальные метрики** — значения Macro-F1 на тестовых данных ChemX с указанием домена(ов).
-
-> ⚠️ **Важно:** значительная часть данных в статьях содержится не в тексте, а в таблицах, графиках и рисунках. Корректная обработка изображений — один из ключевых факторов качества экстракции.
-
----
-
-## 🏆 Критерии оценивания
-
-| Критерий | Баллы | Описание |
-|---|:---:|---|
-| Качество экстракции | 40 | Macro-F1 на тестовых данных ChemX относительно single-agent бейзлайна |
-| Веб-интерфейс | 20 | Наличие, корректность работы, удобство отображения результатов |
-| Качество кода и README | 20 | Структура репозитория, читаемость, воспроизводимость запуска |
-| Презентация и ответы на вопросы | 20 | Качество преподнесенния материала, ответы на вопросы комиссии |
-| **Итого** | **100** | |
-
-### Дополнительные баллы
-
-За выход за рамки минимальных требований начисляются бонусные баллы:
-
-| Бонус | Баллы |
-|---|:---:|
-| Каждый дополнительный домен сверх одного (макс. 8) | +5 за домен |
-| Решение, работающее на обоих направлениях (малые молекулы + наноматериалы) | +10 |
-
----
-
-## 🔗 Полезная информация
-
-### Ресурсы
-
-| Ресурс | Ссылка |
-|---|---|
-| Датасеты ChemX (Hugging Face) | https://huggingface.co/collections/ai-chem/chemx |
-| Код бенчмарка и бейзлайнов (GitHub) | https://github.com/ai-chem/ChemX |
-| Статья ChemX (NeurIPS 2025) | https://proceedings.neurips.cc/paper_files/paper/2025/file/9e08a1db869a9646418e3371b24c6ae6-Paper-Datasets_and_Benchmarks_Track.pdf |
-
-### Советы
-
-- Начните с **одного домена** — воспроизведите метрику бейзлайна, затем улучшайте.
-- Изучите схему каждого датасета на Hugging Face: поля, типы данных, примеры значений — это определяет, что именно нужно извлекать.
-- Веб-интерфейс можно реализовать минимальными средствами (Streamlit, Gradio), главное — корректная работа.
-- Код экспериментов бейзлайна в репозитории ChemX (`LLM/`) — полезная отправная точка для понимания входного формата и схемы оценки.
+- **Subset-based metrics.** Numbers are over frozen open-access subsets (9 cocrystals, 19 nanozymes), not the full ChemX open-access sets. Scaling subsets up is the next step before final claims.
+- **Depends on a Claude Code subscription.** Extraction shells out to `claude -p`; it needs a logged-in Claude Code, not a per-token API key.
+- **Agent nondeterminism.** The extractor is an LLM agent, so outputs vary run to run. We report mean ± spread and trust only deltas larger than the measured noise band (±0.001 on cocrystals).
+- **One domain fully shipped.** Cocrystals is shipped and wins; nanozymes is bench-ready (scorer validated, subset frozen, subset baseline 0.2538) but its extraction experiment has not been run yet.
