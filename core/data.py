@@ -46,9 +46,17 @@ def prepare_pred(dataset: str, df: pd.DataFrame) -> pd.DataFrame:
 
 def eval_articles(dataset: str, df_gold_prepared: pd.DataFrame) -> list[str]:
     """The full set of articles ChemX scores over: unique open-access gold pdfs.
-    (ChemX overrides this with a fixed npy list for magnetic/seltox — not yet
-    ported; those two need the article files before they can be scored faithfully.)
+
+    For magnetic/seltox ChemX overrides this with set(np.load('src/<ds>_articles.npy')),
+    a fixed list that is NOT public. We return the verbatim ChemX constants.FIXED_ARTICLES
+    instead — RAW, not lowercased, because ChemX matches the raw npy strings against its
+    lowercased gold/pred frames, so the mixed-case entries deliberately match nothing.
+    These verbatim lists are incomplete (the real npy held ~2 more entries each, inferred
+    from the published metrics' denominators), so scoring over them reproduces the published
+    magnetic/seltox numbers only APPROXIMATELY. We deliberately do not invent the missing ids.
     """
+    if dataset in constants.FIXED_ARTICLE_DATASETS:
+        return list(constants.FIXED_ARTICLES[dataset])
     return sorted(df_gold_prepared['pdf'].unique())
 
 

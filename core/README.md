@@ -21,9 +21,11 @@ which scores the vendored single-agent cocrystals predictions and matches `metri
 
 Gold is normalized (commas→periods, RDKit-canonical SMILES, `NOT_DETECTED` fill); predictions are scored **raw**. This is ChemX's behavior and explains the baseline's `SMILES F1 = 0.0` — an agent that canonicalizes its own SMILES can win those fields.
 
-### Not yet ported
+### Fixed-article datasets (magnetic, seltox) — approximate, by design
 
-`magnetic` and `seltox` are scored by ChemX against a fixed article list (`src/<ds>_articles.npy`); those files must be added before either is scored faithfully.
+`magnetic` and `seltox` are scored by ChemX against a fixed article list (`src/<ds>_articles.npy`), not all open-access papers. **Those npy files are not public.** The closest published equivalents are the hardcoded `MAGNETIC_ARTICLES` (58) and `SELTOX_ARTICLES` (65) in ChemX's `LLM/src/constants.py`, which we port verbatim into `constants.FIXED_ARTICLES`. But those lists are incomplete: the published metrics' averaging denominators imply the real npy lists held ~2 more entries each (magnetic 60, seltox 67). We **deliberately do not fabricate** the missing identifiers, so **exact reproduction of the published 0.034 / 0.045 is not possible here** — `data.eval_articles` returns the verbatim lists (matched RAW against the lowercased gold/pred, exactly as ChemX matches the raw npy) and `scripts.validate_eval --dataset magnetic|seltox` reports the result as INFORMATIONAL/approximate (never a pass/fail; it cannot flip the exit code).
+
+Our scorer's faithfulness rests entirely on the EXACT `cocrystals` + `nanozymes` validations (1e-6) plus the byte-identical algorithm — not on these two. In practice magnetic/seltox experiments score on our own sourced subset like every other domain, with the single-agent baseline recomputed on that same subset (see `baseline.py`), so the comparison stays apples-to-apples regardless of the npy list.
 
 ## Setup
 

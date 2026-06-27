@@ -20,6 +20,8 @@ UNPAYWALL_EMAIL = os.environ.get('UNPAYWALL_EMAIL', 'alenabelkina1018@gmail.com'
 FIXTURE = {
     'cocrystals': Path('tests/fixtures/cocrystals_gold.csv'),
     'nanozymes': Path('tests/fixtures/nanozymes_gold.csv'),
+    'magnetic': Path('tests/fixtures/magnetic_gold.csv'),
+    'seltox': Path('tests/fixtures/seltox_gold.csv'),
 }
 _HEADERS = {
     'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',

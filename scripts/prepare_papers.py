@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = {
     'cocrystals': ROOT / 'tests/fixtures/cocrystals_gold.csv',
     'nanozymes': ROOT / 'tests/fixtures/nanozymes_gold.csv',
+    'magnetic': ROOT / 'tests/fixtures/magnetic_gold.csv',
+    'seltox': ROOT / 'tests/fixtures/seltox_gold.csv',
 }
 
 
