@@ -1,0 +1,24 @@
+[
+  {
+    "formula": "Tb4O7",
+    "activity": "oxidase",
+    "syngony": "NOT_DETECTED",
+    "length": "200",
+    "width": "200",
+    "depth": "200",
+    "surface": "NOT_DETECTED",
+    "km_value": "1.24 × 10-4",
+    "km_unit": "M",
+    "vmax_value": "4.31 × 10-8",
+    "vmax_unit": "M/s",
+    "reaction_type": "TMB",
+    "c_min": "NOT_DETECTED",
+    "c_max": "NOT_DETECTED",
+    "c_const": "NOT_DETECTED",
+    "c_const_unit": "NOT_DETECTED",
+    "ccat_value": "7.04 × 10-10",
+    "ccat_unit": "M",
+    "ph": "3.6",
+    "temperature": "25"
+  }
+]
