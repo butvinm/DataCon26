@@ -9,6 +9,7 @@ listed for manual download into core/cache/pdfs/<slug>.pdf. Run:
 
 import argparse
 import os
+import re
 from pathlib import Path
 
 import requests
@@ -16,7 +17,10 @@ import requests
 from core import data, papers
 
 UNPAYWALL_EMAIL = os.environ.get('UNPAYWALL_EMAIL', 'alenabelkina1018@gmail.com')
-FIXTURE = {'cocrystals': Path('tests/fixtures/cocrystals_gold.csv')}
+FIXTURE = {
+    'cocrystals': Path('tests/fixtures/cocrystals_gold.csv'),
+    'nanozymes': Path('tests/fixtures/nanozymes_gold.csv'),
+}
 _HEADERS = {
     'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
     'Accept': 'application/pdf,text/html,*/*',
@@ -26,6 +30,7 @@ _HEADERS = {
 def _oa_pdf_urls(meta: dict) -> list[str]:
     urls = []
     locs = ([meta.get('best_oa_location')] if meta.get('best_oa_location') else []) + (meta.get('oa_locations') or [])
+    pmcids = []
     for loc in locs:
         if not loc:
             continue
@@ -33,6 +38,14 @@ def _oa_pdf_urls(meta: dict) -> list[str]:
             u = loc.get(key)
             if u and u not in urls:
                 urls.append(u)
+            if u and ('ncbi.nlm.nih.gov' in u or 'europepmc.org' in u):
+                m = re.search(r'(?:PMC)?(\d{6,9})', u.split('/articles/')[-1])
+                if m and m.group(1) not in pmcids:
+                    pmcids.append(m.group(1))
+    # Fallback: EuropePMC's render endpoint serves OA PDFs from datacenter IPs that
+    # MDPI/Hindawi/NCBI bot-block. Tried last, after publisher-direct OA PDF links.
+    for pmcid in pmcids:
+        urls.append(f'https://europepmc.org/articles/PMC{pmcid}?pdf=render')
     return urls
 
 

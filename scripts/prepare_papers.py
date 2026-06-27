@@ -13,7 +13,10 @@ from pathlib import Path
 from core import baseline, data, eval as evalmod, papers
 
 ROOT = Path(__file__).resolve().parent.parent
-FIXTURE = {'cocrystals': ROOT / 'tests/fixtures/cocrystals_gold.csv'}
+FIXTURE = {
+    'cocrystals': ROOT / 'tests/fixtures/cocrystals_gold.csv',
+    'nanozymes': ROOT / 'tests/fixtures/nanozymes_gold.csv',
+}
 
 
 def main() -> None:
