@@ -100,6 +100,17 @@ Every `experiments/NNN-slug/README.md` has these fixed sections (see `experiment
 
 Core changes are **not** experiments. They happen deliberately on `main`, are rare, and should be batched. When `core/eval.py` or the eval subset changes, the absolute numbers of past experiments become stale — that is accepted. What stays valid is each experiment's **delta vs the baseline computed with the core it recorded** (hence the Base SHA). Note any eval change at the top of `experiments/README.md`.
 
+## Living dev infrastructure vs. the frozen bench
+
+Two layers evolve at different speeds — do not confuse them:
+
+- **Frozen (the measurement bench):** `core/` and especially `core/eval.py` + the eval subsets. Changed only via deliberate, rare trunk updates (see Core evolution). Stability here is what makes deltas honest.
+- **Living (the dev infrastructure):** **this `CLAUDE.md`, the `.claude/` skills, and the roadmap.** The orchestrator may and _should_ update these on `main` as understanding deepens — refine the workflow, fix or add a skill (e.g. an agent-runner skill), correct a rule, re-plan. This is expected, not a violation of "frozen": the _bench_ is frozen, the _tooling and plan_ are not. Use the `workflow:learn` skill to capture durable knowledge into `CLAUDE.md`. Keep such changes as their own commits, separate from experiment merges.
+
+## Roadmap
+
+The long-horizon strategic plan (phases toward the deliverables, domain targets, milestones) lives in `experiments/README.md` under **Roadmap** — a living document updated as experiments conclude. Consult it to know what the current phase is and what comes next; this `CLAUDE.md` holds the _rules_, the roadmap holds the _plan_.
+
 ## Reproducibility of measurement & cost
 
 The agent is nondeterministic and `claude -p` runs against a **subscription with usage limits** (not per-token API billing). We can't make the agent deterministic, so instead we freeze everything around it so a Macro-F1 delta is attributable to the technique, not to noise or a changed ruler:
