@@ -37,6 +37,12 @@ def run_claude(
     (keys include `result` — the agent's final text). Raises on nonzero exit,
     timeout, or unparseable output.
     """
+    # Strip NUL bytes: some docling-parsed PDFs contain \x00, which makes
+    # subprocess.run raise "ValueError: embedded null byte" before the call.
+    prompt = prompt.replace('\x00', '')
+    if system_prompt is not None:
+        system_prompt = system_prompt.replace('\x00', '')
+
     with tempfile.TemporaryDirectory(prefix='cc-cfg-') as cfg, tempfile.TemporaryDirectory(prefix='cc-cwd-') as cwd:
         cred = REAL_CONFIG / '.credentials.json'
         if cred.exists():
