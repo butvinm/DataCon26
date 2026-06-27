@@ -1,0 +1,24 @@
+[
+  {
+    "formula": "MnO2",
+    "activity": "oxidase",
+    "syngony": "NOT_DETECTED",
+    "length": "NOT_DETECTED",
+    "width": "NOT_DETECTED",
+    "depth": "NOT_DETECTED",
+    "surface": "NOT_DETECTED",
+    "km_value": "0.005",
+    "km_unit": "NOT_DETECTED",
+    "vmax_value": "0.155",
+    "vmax_unit": "NOT_DETECTED",
+    "reaction_type": "2,6-DMP",
+    "c_min": "0.005",
+    "c_max": "0.2",
+    "c_const": "NOT_DETECTED",
+    "c_const_unit": "NOT_DETECTED",
+    "ccat_value": "0.1",
+    "ccat_unit": "mg · mL -1",
+    "ph": "3.8",
+    "temperature": "25"
+  }
+]

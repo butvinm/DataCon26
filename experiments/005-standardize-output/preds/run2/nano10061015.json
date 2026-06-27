@@ -1,0 +1,24 @@
+[
+  {
+    "formula": "Pt",
+    "activity": "oxidase",
+    "syngony": "NOT_DETECTED",
+    "length": "30",
+    "width": "30",
+    "depth": "30",
+    "surface": "PVP",
+    "km_value": "0.102",
+    "km_unit": "mM",
+    "vmax_value": "330",
+    "vmax_unit": "nM s-1",
+    "reaction_type": "TMB",
+    "c_min": "NOT_DETECTED",
+    "c_max": "NOT_DETECTED",
+    "c_const": "NOT_DETECTED",
+    "c_const_unit": "NOT_DETECTED",
+    "ccat_value": "15",
+    "ccat_unit": "μg/mL",
+    "ph": "4.0",
+    "temperature": "35"
+  }
+]
