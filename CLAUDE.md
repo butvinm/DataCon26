@@ -30,12 +30,13 @@ Getting clean, schema-valid rows out of `claude -p` (which returns free-form tex
 
 ### Hard rule: the extraction `claude -p` runs hermetically
 
-The extraction agent must be **isolated from both the developer's global `~/.claude/` and this project's `.claude/` + `CLAUDE.md`**. Otherwise the user's global hooks (e.g. the mandatory-skill-activation `UserPromptSubmit` hook) inject text into every extraction, our own orchestration skills/instructions leak into the agent, and the result stops being reproducible on a judge's machine. The agent runs with _only_ its experiment's prompt/tools/config. Verified recipe (flags checked against `claude --help`):
+The extraction agent must be **isolated from both the developer's global `~/.claude/` and this project's `.claude/` + `CLAUDE.md`**. Otherwise the user's global hooks (e.g. the mandatory-skill-activation `UserPromptSubmit` hook) inject text into every extraction, our own orchestration skills/instructions leak into the agent, and the result stops being reproducible on a judge's machine. The agent runs with _only_ its experiment's prompt/tools/config. **Verified recipe** (implemented in `core/agent.py`, empirically tested):
 
-- **Env:** `CLAUDE_CONFIG_DIR=<empty dir>` (relocates the user-global config away from `~/.claude` → no global settings/hooks/skills/MCP/plugins/CLAUDE.md); set `HOME=<empty dir>` too as belt-and-suspenders.
-- **cwd:** run with the working directory set to a clean sandbox **outside this repo tree**, so no project `.claude/` or `CLAUDE.md` is discovered (discovery walks up from cwd; there is no disable-flag, cwd is the lever). Feed paper content via the prompt or a file in that sandbox.
-- **Flags:** `--bare` (skip hooks/LSP/plugins/auto-memory), `--setting-sources ""` (load no setting scopes), `--strict-mcp-config` (+ `--mcp-config` only if the experiment needs tools), `--allowedTools ...` (not `--tools`), a non-interactive `--permission-mode` (confirm exact value at build), `--system-prompt`/`--append-system-prompt`, `--model`, `--output-format json`, `--max-turns N`.
-- **Caveats:** enterprise/managed settings cannot be bypassed; auth must still resolve (OAuth in the empty config, or an explicit `ANTHROPIC_API_KEY`). The harness's agent runner owns this; experiments never shell out to `claude` directly.
+- **Env:** `CLAUDE_CONFIG_DIR=<temp dir>` containing **only** a copy of `~/.claude/.credentials.json`. The temp dir has no settings/hooks/skills/MCP/plugins/CLAUDE.md, so none load — but auth still resolves (credentials are OAuth in that file). Do **not** wipe creds; copy them.
+- **cwd:** run in a clean temp sandbox **outside this repo tree**, so no project `.claude/` or `CLAUDE.md` is discovered (discovery walks up from cwd; cwd is the only lever).
+- **Flags:** `--setting-sources ""`, `--strict-mcp-config` (+ `--mcp-config` only if the experiment needs tools), `--allowedTools ...` (not `--tools`), `--permission-mode bypassPermissions` (non-interactive), `--output-format json`, `--max-turns N`, optional `--system-prompt`/`--model`.
+- **Do NOT use `--bare`:** it strips auth → "Not logged in" (verified). Isolation comes from the creds-only config dir + cwd sandbox + the flags above, not from `--bare`.
+- **Caveats:** enterprise/managed settings can't be bypassed. Verified isolation: the global skill-activation hook does not reach the agent. Experiments call `core.agent.run_claude()`; they never shell out to `claude` directly.
 
 ## The experiments workflow
 
