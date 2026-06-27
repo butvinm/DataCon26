@@ -1,0 +1,23 @@
+{
+  "2,6-dihydroxybenzoic acid": "O=C(O)c1c(O)cccc1O",
+  "3,5-Dinitrobenzoic acid": "O=C(O)c1cc([N+](=O)[O-])cc([N+](=O)[O-])c1",
+  "3,5-dihydroxybenzoic acid": "O=C(O)c1cc(O)cc(O)c1",
+  "3-Aminobenzoic acid": "Nc1cccc(C(=O)O)c1",
+  "Carbamazepine": "NC(=O)N1c2ccccc2C=Cc2ccccc21",
+  "Dacarbazine": "CN(C)/N=N/c1nc[nH]c1C(N)=O",
+  "Furosemide": "NS(=O)(=O)c1cc(C(=O)O)c(NCc2ccco2)cc1Cl",
+  "Levofloxacin": "C[C@H]1COc2c(N3CCN(C)CC3)c(F)cc3c(=O)c(C(=O)O)cn1c23",
+  "Ligustrazine": "Cc1nc(C)c(C)nc1C",
+  "Lutein": "CC1=C[C@H](O)CC(C)(C)[C@H]1/C=C/C(C)=C/C=C/C(C)=C/C=C/C=C(C)/C=C/C=C(C)/C=C/C1=C(C)C[C@@H](O)CC1(C)C",
+  "P-aminobenzoic acid": "Nc1ccc(C(=O)O)cc1",
+  "adipic acid": "O=C(O)CCCCC(=O)O",
+  "caffeine": "Cn1c(=O)c2c(ncn2C)n(C)c1=O",
+  "citric acid": "O=C(O)CC(O)(CC(=O)O)C(=O)O",
+  "fumaric acid": "O=C(O)/C=C/C(=O)O",
+  "maleic acid": "O=C(O)/C=C\\C(=O)O",
+  "nicotinamide": "NC(=O)c1cccnc1",
+  "oxalic acid": "O=C(O)C(=O)O",
+  "saccharin": "O=C1NS(=O)(=O)c2ccccc21",
+  "succinic acid": "O=C(O)CCC(=O)O",
+  "urea": "NC(N)=O"
+}
