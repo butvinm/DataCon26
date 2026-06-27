@@ -12,20 +12,23 @@ Living strategic plan — the long-horizon arc toward the deliverables. Updated 
 - **Phase 1 — First agent on cocrystals (DONE).** 001 proved the hermetic `claude -p` structured-output path (parity, 0.324). 002 falsified naive SMILES canonicalization but diagnosed the figure-sourced-SMILES problem.
 - **Phase 2 — Winning cocrystals recipe (DONE, 003).** 001 base + PubChem name→SMILES resolution + RDKit canonicalization → **0.478 ± 0.001 vs 0.345 baseline (+0.133)**, beaten decisively over 3 runs on the 9-paper subset. Recipe frozen; carry resolution forward. (Optional 004 polish: photostability_change, name_cocrystal — low marginal value, we already win.)
 - **Phase 4 — Web UI + README (DONE).** `solution/` (003 recipe promoted to product code) + `app/streamlit_app.py` (upload PDF → docling parse → `extract()` → table + CSV; verified serving). Concise Russian solution README; task spec preserved in `docs/TASK.md`. **→ The project is now in a submittable state** (extraction beats baseline + working UI + reproducible repo).
-- **Phase 3 — Generalize for bonus points (NEXT, optional).** Bench for **nanozymes** is built + validated (scorer reproduces 0.164 to ~1e-16; 19-paper subset; subset baseline **0.2538**). Remaining: run the extraction experiment to beat 0.2538 → **+10 both-directions bonus + 5/domain**. Note name→SMILES does NOT apply here (formulas, not SMILES); levers are table-aware prompting + units. Further domains (nanomag/seltox) need the fixed-article eval port first (Backlog).
+- **Phase 3 — Generalize for bonus points (DONE, 004).** Nanozymes (nanomaterials track) beaten: Macro-F1 **0.408 ± 0.035 vs 0.254** (+0.154) with a table-aware agent → **+10 both-directions bonus + 5/domain unlocked**. Two won domains across both directions. Further +5 domains (nanomag/seltox 0.034/0.045, easiest baselines) remain available but need the fixed-article eval port first (Backlog).
 - **Phase 5 — Final metrics + presentation polish (optional).** Scale subsets toward full sourceable OA sets for stronger headline numbers; results figure; optional Claude Code plugin demo as a presentation wow-factor.
 
 Cross-cutting discipline: keep the bench frozen, trust only deltas above run-to-run noise, expand subsets before final claims, and run the extraction `claude -p` hermetically (see `../CLAUDE.md`).
 
 ## Summary
 
-| #   | Slug           | Domain(s)  | Goal                                           | Macro-F1 (base → exp)              | Decision |
-| --- | -------------- | ---------- | ---------------------------------------------- | ---------------------------------- | -------- |
-| 001 | baseline-agent | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)             | keep     |
-| 002 | smiles-canon   | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020)     | discard  |
-| 003 | name-to-smiles | cocrystals | Resolve extracted names → SMILES (PubChem)     | 0.345 → **0.478 ± 0.001 (+0.133)** | **keep** |
+| #   | Slug            | Domain(s)  | Goal                                           | Macro-F1 (base → exp)              | Decision |
+| --- | --------------- | ---------- | ---------------------------------------------- | ---------------------------------- | -------- |
+| 001 | baseline-agent  | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)             | keep     |
+| 002 | smiles-canon    | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020)     | discard  |
+| 003 | name-to-smiles  | cocrystals | Resolve extracted names → SMILES (PubChem)     | 0.345 → **0.478 ± 0.001 (+0.133)** | **keep** |
+| 004 | nanozymes-agent | nanozymes  | Port a table-aware agent to the nano track     | 0.254 → **0.408 ± 0.035 (+0.154)** | **keep** |
 
 > **Milestone (003): cocrystals baseline beaten.** Macro-F1 0.478 vs 0.345 over the 9-paper subset (+0.133, ~38% relative, far outside the ±0.001 noise band). Recipe = 001 base agent + deterministic PubChem name→SMILES resolution + RDKit canonicalization. Carry the resolution step forward into all future cocrystals experiments.
+>
+> **Milestone (004): both directions covered.** Nanozymes (nanomaterials track) Macro-F1 0.408 ± 0.035 vs 0.254 over the 19-paper subset (+0.154; even the worst of 3 runs beats baseline). Two won domains across both ChemX directions → unlocks the **+10 both-directions bonus + 5/domain**. Win driven by table-aware extraction recovering fields the baseline missed entirely (depth/temperature 0→0.47, surface, syngony, catalyst-conc fields).
 
 ## Conclusions & next actions
 
@@ -49,6 +52,8 @@ This redirects the SMILES lever:
 **After 003 (name→SMILES — KEEP, baseline beaten +0.133):** Confirmed. `SMILES_drug` 0→0.444, `SMILES_coformer` 0→0.625; Macro-F1 **0.478 ± 0.001 vs 0.345**. 100% PubChem resolution hit-rate, so coverage isn't the limiter. Cocrystals is now a **won domain**. Remaining cocrystals limiters (all secondary now): (1) `SMILES_drug` (0.444) lags `name_drug` (0.545) — some correctly-named drugs resolve to a structure that mismatches figure-gold (stereochem / salt / tautomer); (2) name-extraction errors cap both name and SMILES; (3) base-agent weak fields `photostability_change` (0.10) and `name_cocrystal` (0.485 vs 0.726 baseline).
 
 **Strategic inflection — the big point opportunities are no longer more cocrystals tuning** (we already beat baseline decisively). Highest-value next moves: **(A)** a nanomaterial domain for the +10 both-directions bonus and +5/domain; **(B)** the web UI (20 rubric pts, untouched); **(C)** marginal cocrystals polish (004: photostability/name_cocrystal). Recommend A or B over C.
+
+**After 004 (nanozymes — KEEP, baseline beaten +0.154):** Both A and B are now done — web UI shipped (Phase 4) and nanozymes won. Macro-F1 **0.408 ± 0.035 vs 0.254** over 19 papers; a plain table-aware single-call agent (no name→SMILES) recovered fields the baseline scored 0 on (depth, temperature) and the catalyst-condition fields. Higher variance (±0.035) than cocrystals — many numeric/unit fields are extraction-sensitive — but the win is safe (worst run 0.375 > 0.254). Two won domains, both directions, web UI, README ⇒ **all required deliverables + the both-directions bonus secured.** Remaining is pure upside: more +5 domains (need the nanomag/seltox eval port), scaling subsets toward full OA sets for stronger headline numbers, and presentation polish. Minor known bug: NUL bytes in some nanozyme paper markdown crash that paper's `claude -p` call (caught by harness → counted as misses); stripping NULs before the call would lift 004 slightly.
 
 ## Backlog — hypotheses & open questions
 
