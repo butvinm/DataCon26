@@ -9,9 +9,9 @@ The lab notebook for this project. One row per experiment, newest at the top. Up
 Living strategic plan — the long-horizon arc toward the deliverables. Updated as experiments conclude. Rubric: 40 extraction quality / 20 web UI / 20 code+README / 20 presentation; bonuses +5 per extra domain (max 8), +10 for both directions (small molecules + nanomaterials).
 
 - **Phase 0 — Bench (DONE).** ChemX-faithful scorer (`core/eval.py`, validated to ~1e-16), docling PDF→markdown parsing, cocrystals 9-paper frozen subset. Baseline-to-beat on that subset: **Macro-F1 0.345**.
-- **Phase 1 — First agent on cocrystals (current).** 001: establish our own starting point with a single hermetic `claude -p` call + the structured-output contract. Then iterate to beat 0.345 — first lever is SMILES canonicalization (baseline scores `SMILES* = 0.0`), then table-aware prompting.
-- **Phase 2 — Lock a winning cocrystals recipe.** Beat the baseline confidently (delta > noise) on the full sourceable cocrystals set; freeze the recipe.
-- **Phase 3 — Generalize for bonus points.** Add at least one **nanomaterial** domain (earns the +10 both-directions bonus, plus +5/domain). Candidates: nanozymes (baseline 0.164) or nanomag (0.034, but needs the magnetic/seltox eval port first — see Backlog). Each new domain: source OA papers → freeze subset → port the agent.
+- **Phase 1 — First agent on cocrystals (DONE).** 001 proved the hermetic `claude -p` structured-output path (parity, 0.324). 002 falsified naive SMILES canonicalization but diagnosed the figure-sourced-SMILES problem.
+- **Phase 2 — Winning cocrystals recipe (DONE, 003).** 001 base + PubChem name→SMILES resolution + RDKit canonicalization → **0.478 ± 0.001 vs 0.345 baseline (+0.133)**, beaten decisively over 3 runs on the 9-paper subset. Recipe frozen; carry resolution forward. (Optional 004 polish: photostability_change, name_cocrystal — low marginal value, we already win.)
+- **Phase 3 — Generalize for bonus points (NEXT).** Add at least one **nanomaterial** domain (earns the +10 both-directions bonus, plus +5/domain). Candidates: nanozymes (baseline 0.164) or nanomag (0.034, but needs the magnetic/seltox eval port first — see Backlog). Each new domain: source OA papers → freeze subset → port the agent.
 - **Phase 4 — Web UI (20 pts).** Streamlit/Gradio: upload PDF → `core.papers` parse → `extract()` → table. Reuses the same agent behind the bench.
 - **Phase 5 — Final metrics + packaging.** Scale subsets toward the full sourceable OA set per targeted domain for the reported numbers; polish README/repo; optional Claude Code plugin demo as a presentation wow-factor.
 
@@ -19,10 +19,13 @@ Cross-cutting discipline: keep the bench frozen, trust only deltas above run-to-
 
 ## Summary
 
-| #   | Slug           | Domain(s)  | Goal                                           | Macro-F1 (base → exp)          | Decision |
-| --- | -------------- | ---------- | ---------------------------------------------- | ------------------------------ | -------- |
-| 001 | baseline-agent | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)         | keep     |
-| 002 | smiles-canon   | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020) | discard  |
+| #   | Slug           | Domain(s)  | Goal                                           | Macro-F1 (base → exp)              | Decision |
+| --- | -------------- | ---------- | ---------------------------------------------- | ---------------------------------- | -------- |
+| 001 | baseline-agent | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)             | keep     |
+| 002 | smiles-canon   | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020)     | discard  |
+| 003 | name-to-smiles | cocrystals | Resolve extracted names → SMILES (PubChem)     | 0.345 → **0.478 ± 0.001 (+0.133)** | **keep** |
+
+> **Milestone (003): cocrystals baseline beaten.** Macro-F1 0.478 vs 0.345 over the 9-paper subset (+0.133, ~38% relative, far outside the ±0.001 noise band). Recipe = 001 base agent + deterministic PubChem name→SMILES resolution + RDKit canonicalization. Carry the resolution step forward into all future cocrystals experiments.
 
 ## Conclusions & next actions
 
@@ -42,6 +45,10 @@ This redirects the SMILES lever:
 
 1. **→ 003: name→SMILES resolution (highest leverage).** Drug/coformer _names_ extract well (name_drug 0.52, name_coformer 0.63). Resolve those names to SMILES via a tool (PubChem / OPSIN), then canonicalize (002's step finally pays off, since tool SMILES render differently from the figure-derived gold). The math: lighting up both SMILES fields to ~0.4 lifts Macro-F1 to ~0.43 — decisively past 0.345.
 2. **Close the base-agent gap (later).** Independently of SMILES, we trail baseline on `name_cocrystal` / `ratio_cocrystal` / `photostability_change` — a prompt-quality experiment for 004+.
+
+**After 003 (name→SMILES — KEEP, baseline beaten +0.133):** Confirmed. `SMILES_drug` 0→0.444, `SMILES_coformer` 0→0.625; Macro-F1 **0.478 ± 0.001 vs 0.345**. 100% PubChem resolution hit-rate, so coverage isn't the limiter. Cocrystals is now a **won domain**. Remaining cocrystals limiters (all secondary now): (1) `SMILES_drug` (0.444) lags `name_drug` (0.545) — some correctly-named drugs resolve to a structure that mismatches figure-gold (stereochem / salt / tautomer); (2) name-extraction errors cap both name and SMILES; (3) base-agent weak fields `photostability_change` (0.10) and `name_cocrystal` (0.485 vs 0.726 baseline).
+
+**Strategic inflection — the big point opportunities are no longer more cocrystals tuning** (we already beat baseline decisively). Highest-value next moves: **(A)** a nanomaterial domain for the +10 both-directions bonus and +5/domain; **(B)** the web UI (20 rubric pts, untouched); **(C)** marginal cocrystals polish (004: photostability/name_cocrystal). Recommend A or B over C.
 
 ## Backlog — hypotheses & open questions
 
