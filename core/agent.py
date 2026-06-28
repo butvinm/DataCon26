@@ -31,7 +31,7 @@ def run_claude(
     mcp_config: str | None = None,
     max_turns: int = 1,
     permission_mode: str = 'bypassPermissions',
-    timeout: int = 300,
+    timeout: int = 900,
 ) -> dict:
     """Run one hermetic `claude -p` call and return the parsed JSON envelope
     (keys include `result` — the agent's final text). Raises on nonzero exit,
