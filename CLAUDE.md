@@ -114,11 +114,12 @@ The long-horizon strategic plan (phases toward the deliverables, domain targets,
 
 ## Reproducibility of measurement & cost
 
-The agent is nondeterministic and `claude -p` runs against a **subscription with usage limits** (not per-token API billing). We can't make the agent deterministic, so instead we freeze everything around it so a Macro-F1 delta is attributable to the technique, not to noise or a changed ruler:
+The agent is nondeterministic and `claude -p` runs against a **flat Claude Code subscription** — the **marginal cash cost of a run is ~$0** (the `total_cost_usd` that `claude -p` reports is the _equivalent_ pay-per-token price, not an actual charge). **Usage limits are very large and are NOT a binding constraint** for this project: we can run many papers, at high parallelism, for a long time, and repeat runs freely. The real costs are only **wall-clock** and the per-call **900s timeout**. We can't make the agent deterministic, so we freeze everything around it so a Macro-F1 delta is attributable to the technique, not to noise or a changed ruler:
 
-- **Frozen eval subset** per domain, committed in `core/data.py`. Keep it **small (~5–10 papers/domain)** — this is mandatory, not just nice: an agent loop per paper burns turns and rate limits fast. Scale up only for final numbers.
+- **Frozen eval subset** per domain, committed in `core/data.py` / `core/subsets/`. Small subsets (~8–10 papers) are a **fast-iteration convenience, not a quota necessity** — keep them small while developing for quick turnaround, but **scale up freely toward the full sourceable OA set for final numbers** (usage limits won't stop you). Pin the subset so the ruler stays stable.
+- **Parallelize aggressively.** `HARNESS_CONCURRENCY` can be raised well above the default 4 (we routinely use 10+); many concurrent `claude -p` calls are fine. Independent experiments can also run in parallel. The only real ceiling is local CPU/wall-clock, not the subscription.
 - **Pin the ruler**: same eval papers, same gold, same `core.eval`, pinned prompt + `--model` per experiment.
-- **Quantify residual variance**: when it matters, run the eval subset a few times and look at mean ± spread. **Trust only deltas bigger than the noise band** — a +0.02 within jitter is not a win; +0.15 over a 0.034 baseline is.
-- **Cache expensive intermediates** (PDF→markdown parses, image captions) in `core/cache/` keyed by DOI + content hash, so an experiment only re-runs the stage it changed and you don't re-spend turns re-parsing.
+- **Quantify residual variance**: prefer **N≥3 runs** of the eval subset and report mean ± spread (cheap here — limits aren't a concern). **Trust only deltas bigger than the noise band** — a +0.02 within jitter is not a win; +0.15 over a 0.034 baseline is. A single N=1 run is acceptable only for a quick decisive-delta check; re-run for the noise band before final claims.
+- **Cache expensive intermediates** (PDF→markdown parses, image captions) in `core/cache/` keyed by DOI + content hash — this is about avoiding slow re-parsing (docling is CPU-heavy), not about saving quota.
 
-These are starting defaults, not laws — revisit subset size and caching as the work matures.
+These are starting defaults, not laws — revisit subset size, concurrency, and run count as the work matures.
