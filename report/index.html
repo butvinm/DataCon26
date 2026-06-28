@@ -66,6 +66,16 @@
         <div class="stat-delta">+0.306</div>
         <div class="stat-sub">19 OA papers · 3 runs</div>
       </div>
+      <div class="stat-card">
+        <div class="stat-domain">SelTox <span class="track">nanomaterials</span></div>
+        <div class="stat-line">
+          <span class="stat-big">0.516</span>
+          <span class="stat-spread">± 0.029</span>
+        </div>
+        <div class="stat-meta">Macro-F1 · vs <b>0.179</b> baseline</div>
+        <div class="stat-delta">+0.337</div>
+        <div class="stat-sub">11 OA papers · 3 runs</div>
+      </div>
     </div>
 
     <div class="hero-tags">
@@ -110,8 +120,9 @@
       <ul class="tick">
         <li><b>Co-crystals +0.133</b> — ~38% relative lift, far outside the ±0.001 noise band measured over 3 runs.</li>
         <li><b>Nanozymes +0.306</b> — even the <i>worst</i> of 3 runs (0.516) beats the baseline (0.254) by +0.26.</li>
-        <li><b>Both ChemX directions won</b> — small molecules <i>and</i> nanomaterials.</li>
-        <li>Subsets are small and stated plainly: <b>9</b> and <b>19</b> open-access papers. Honest scope, not cherry-picked headlines.</li>
+        <li><b>SelTox +0.337</b> — over a 0.179 baseline; even the worst of 3 runs (0.495) clears baseline by +0.32, and every one of 23 fields improved.</li>
+        <li><b>Three domains won</b> across both ChemX directions — small molecules <i>and</i> nanomaterials.</li>
+        <li>Subsets are small and stated plainly: <b>9</b>, <b>19</b>, and <b>11</b> open-access papers. Honest scope, not cherry-picked headlines.</li>
       </ul>
     </div>
   </div>
@@ -125,6 +136,7 @@
       <div class="domain-toggle" role="tablist">
         <button class="dom-btn active" data-domain="cocrystals" role="tab">Co-crystals · 9 papers</button>
         <button class="dom-btn" data-domain="nanozymes" role="tab">Nanozymes · 19 papers</button>
+        <button class="dom-btn" data-domain="seltox" role="tab">SelTox · 11 papers</button>
       </div>
     </div>
 
@@ -235,11 +247,11 @@
 <section id="journey" class="section">
   <div class="section-head">
     <span class="kicker">04 — The experiment journey</span>
-    <h2>Five scoped experiments, an honest ledger</h2>
+    <h2>Six scoped experiments, an honest ledger</h2>
     <p class="lede">
       We didn't build "the solution" directly — we built it through a stream of small, falsifiable
       experiments, each measured against the same frozen bench. The trail itself is the artifact.
-      Two were kept as wins; one was discarded but produced the key diagnosis.
+      Three were kept as wins; one was discarded but produced the key diagnosis.
     </p>
   </div>
 
@@ -325,6 +337,25 @@
         </p>
       </div>
     </li>
+    <li class="tl-item keep win">
+      <div class="tl-mark">006</div>
+      <div class="tl-body">
+        <div class="tl-head">
+          <h3>Port to SelTox — a third domain won</h3>
+          <span class="badge badge-keep">keep · win</span>
+        </div>
+        <div class="tl-metric">seltox · 0.179 → <b>0.516 ± 0.029</b> <span class="pos">(+0.337)</span></div>
+        <p>
+          The nanozymes table-aware recipe transferred to a third domain — silver-nanoparticle
+          antimicrobial activity, 23 fields — with <strong>no new technique</strong>. Every field beat
+          baseline; the biggest gains were on conditions the baseline scored 0 on:
+          <code>concentration</code> 0→0.68, <code>zoi_np_mm</code> 0.05→0.64,
+          <code>ph_during_synthesis</code> 0→0.62, <code>concentration_of_precursor_mM</code> 0.045→0.56.
+          Along the way it surfaced and fixed two infra issues — a 300→900&nbsp;s timeout on large papers
+          and 4× harness concurrency, both now in <code>core</code>.
+        </p>
+      </div>
+    </li>
   </ol>
 </section>
 
@@ -348,25 +379,25 @@
     <div class="card hon-card">
       <div class="hon-ico">📐</div>
       <h3>Subset metrics, stated plainly</h3>
-      <p>Numbers are on frozen open-access subsets — <b>9</b> co-crystal and <b>19</b> nanozyme papers — not full sets. The baseline is recomputed on those same papers, so the comparison is apples-to-apples.</p>
+      <p>Numbers are on frozen open-access subsets — <b>9</b> co-crystal, <b>19</b> nanozyme, and <b>11</b> seltox papers — not full sets. The baseline is recomputed on those same papers, so the comparison is apples-to-apples.</p>
     </div>
     <div class="card hon-card">
       <div class="hon-ico">📈</div>
       <h3>Deltas above noise</h3>
-      <p>Run-to-run noise is measured (±0.001 cocrystals, ±0.035 nanozymes). We trust only deltas bigger than the band: +0.133 and +0.306 both clear it comfortably.</p>
+      <p>Run-to-run noise is measured (±0.001 cocrystals, ±0.035 nanozymes, ±0.029 seltox). We trust only deltas bigger than the band: +0.133, +0.306, and +0.337 all clear it comfortably.</p>
     </div>
     <div class="card hon-card">
       <div class="hon-ico">🚫</div>
       <h3>No eval-gaming</h3>
-      <p>005 rejected four overfitting rules. The magnetic/seltox port is labelled "approximate" with no fabricated article IDs — the unpublishable npy lists are not invented to fake a pass.</p>
+      <p>005 rejected four overfitting rules. The magnetic port is labelled "approximate" with no fabricated article IDs — the unpublishable npy lists are not invented to fake a pass.</p>
     </div>
   </div>
 
   <div class="callout">
     <strong>Known limits, on the record:</strong> metrics are on frozen OA subsets, not full sets;
     extraction needs a logged-in Claude Code subscription (<code>claude -p</code>, not an API key); the
-    agent is nondeterministic, so we report mean ± spread over 3 runs; two domains are won
-    (co-crystals, nanozymes), the remaining ChemX domains are not yet ported.
+    agent is nondeterministic, so we report mean ± spread over 3 runs; three domains are won
+    (co-crystals, nanozymes, seltox), the remaining ChemX domains are not yet ported.
   </div>
 </section>
 

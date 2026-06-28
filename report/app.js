@@ -3,6 +3,7 @@
    All numbers are read verbatim from the repo:
      - experiments/003-name-to-smiles/results.csv  (cocrystals, run 1 per-field F1)
      - experiments/004-nanozymes-agent/results.csv (nanozymes,  run 1 per-field F1)
+     - experiments/006-seltox-agent/results.csv    (seltox,     run 1 per-field F1)
      - baseline per-field F1 from the experiment READMEs (ChemX single-agent,
        recomputed on the same subset)
      - headline Macro-F1 + spread from README.md / experiments/README.md
@@ -13,10 +14,10 @@ const REPO_URL = "https://github.com/butvinm/DataCon26";
 
 /* ---- headline overview (Macro-F1, 3-run mean ± spread) ---- */
 const OVERVIEW = {
-  labels: ["Co-crystals\n(9 papers · small molecules)", "Nanozymes\n(19 papers · nanomaterials)"],
-  ours:   [0.478, 0.560],
-  spread: [0.001, 0.035],
-  base:   [0.345, 0.254]
+  labels: ["Co-crystals\n(9 papers · small molecules)", "Nanozymes\n(19 papers · nanomaterials)", "SelTox\n(11 papers · nanomaterials)"],
+  ours:   [0.478, 0.560, 0.516],
+  spread: [0.001, 0.035, 0.029],
+  base:   [0.345, 0.254, 0.1787]
 };
 
 /* ---- per-field F1: ours (results.csv, run 1) vs baseline (README) ---- */
@@ -51,6 +52,31 @@ const FIELDS = {
     { field: "ccat_unit",     ours: 0.158, base: 0.045 },
     { field: "ph",            ours: 0.742, base: 0.420 },
     { field: "temperature",   ours: 0.677, base: 0.000 }
+  ],
+  seltox: [
+    { field: "np",                             ours: 0.714, base: 0.510 },
+    { field: "coating",                        ours: 0.366, base: 0.345 },
+    { field: "bacteria",                       ours: 0.688, base: 0.521 },
+    { field: "mdr",                            ours: 0.369, base: 0.296 },
+    { field: "strain",                         ours: 0.580, base: 0.287 },
+    { field: "np_synthesis",                   ours: 0.064, base: 0.000 },
+    { field: "method",                         ours: 0.682, base: 0.485 },
+    { field: "mic_np_µg_ml",                   ours: 0.553, base: 0.324 },
+    { field: "concentration",                  ours: 0.682, base: 0.000 },
+    { field: "zoi_np_mm",                      ours: 0.643, base: 0.050 },
+    { field: "np_size_min_nm",                 ours: 0.390, base: 0.087 },
+    { field: "np_size_max_nm",                 ours: 0.390, base: 0.049 },
+    { field: "np_size_avg_nm",                 ours: 0.450, base: 0.242 },
+    { field: "shape",                          ours: 0.634, base: 0.325 },
+    { field: "time_set_hours",                 ours: 0.537, base: 0.000 },
+    { field: "zeta_potential_mV",              ours: 0.559, base: 0.141 },
+    { field: "solvent_for_extract",            ours: 0.253, base: 0.013 },
+    { field: "temperature_for_extract_C",      ours: 0.366, base: 0.000 },
+    { field: "duration_preparing_extract_min", ours: 0.286, base: 0.000 },
+    { field: "precursor_of_np",                ours: 0.470, base: 0.284 },
+    { field: "concentration_of_precursor_mM",  ours: 0.561, base: 0.045 },
+    { field: "hydrodynamic_diameter_nm",       ours: 0.529, base: 0.106 },
+    { field: "ph_during_synthesis",            ours: 0.623, base: 0.000 }
   ]
 };
 
