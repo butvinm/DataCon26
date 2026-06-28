@@ -19,14 +19,15 @@ Cross-cutting discipline: keep the bench frozen, trust only deltas above run-to-
 
 ## Summary
 
-| #   | Slug               | Domain(s)  | Goal                                           | Macro-F1 (base → exp)                    | Decision |
-| --- | ------------------ | ---------- | ---------------------------------------------- | ---------------------------------------- | -------- |
-| 001 | baseline-agent     | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)                   | keep     |
-| 002 | smiles-canon       | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020)           | discard  |
-| 003 | name-to-smiles     | cocrystals | Resolve extracted names → SMILES (PubChem)     | 0.345 → **0.478 ± 0.001 (+0.133)**       | **keep** |
-| 004 | nanozymes-agent    | nanozymes  | Port a table-aware agent to the nano track     | 0.254 → **0.560 ± 0.035 (+0.306)**       | **keep** |
-| 005 | standardize-output | nanozymes  | Representation-standardization post-step       | +0.0097 over 004 (deterministic, paired) | **keep** |
-| 006 | seltox-agent       | seltox     | Port the table-aware agent to a 3rd domain     | 0.179 → **0.516 ± 0.029 (+0.337)**       | **keep** |
+| #   | Slug                  | Domain(s)  | Goal                                           | Macro-F1 (base → exp)                    | Decision |
+| --- | --------------------- | ---------- | ---------------------------------------------- | ---------------------------------------- | -------- |
+| 001 | baseline-agent        | cocrystals | Establish our starting point; prove JSON path  | 0.345 → 0.324 (−0.021)                   | keep     |
+| 002 | smiles-canon          | cocrystals | Canonicalize predicted SMILES to beat baseline | 0.345 → 0.325 ± 0.001 (−0.020)           | discard  |
+| 003 | name-to-smiles        | cocrystals | Resolve extracted names → SMILES (PubChem)     | 0.345 → **0.478 ± 0.001 (+0.133)**       | **keep** |
+| 004 | nanozymes-agent       | nanozymes  | Port a table-aware agent to the nano track     | 0.254 → **0.560 ± 0.035 (+0.306)**       | **keep** |
+| 005 | standardize-output    | nanozymes  | Representation-standardization post-step       | +0.0097 over 004 (deterministic, paired) | **keep** |
+| 006 | seltox-agent          | seltox     | Port the table-aware agent to a 3rd domain     | 0.179 → **0.516 ± 0.029 (+0.337)**       | **keep** |
+| 007 | multimodal-cocrystals | cocrystals | Add vision (Read page images) over 003         | 0.478 → 0.342 ± 0.008 (−0.136)           | discard  |
 
 > **Milestone (006): third won domain.** Seltox (silver-NP antimicrobial, nanomaterials) Macro-F1 **0.516 ± 0.029 vs 0.179** over its 11-paper subset (+0.337; every field beats baseline, worst run 0.495). The nanozymes table-aware recipe transferred with **no new technique** → strong generalization evidence. Surfaced + fixed two infra wins now in `core`: the 300→900s timeout (large papers) and 4× concurrent harness. **Three won domains; +5 more bonus.**
 >
@@ -60,6 +61,8 @@ This redirects the SMILES lever:
 **After 004 (nanozymes — KEEP, baseline beaten +0.154):** Both A and B are now done — web UI shipped (Phase 4) and nanozymes won. Macro-F1 **0.408 ± 0.035 vs 0.254** over 19 papers; a plain table-aware single-call agent (no name→SMILES) recovered fields the baseline scored 0 on (depth, temperature) and the catalyst-condition fields. Higher variance (±0.035) than cocrystals — many numeric/unit fields are extraction-sensitive — but the win is safe (worst run 0.375 > 0.254). Two won domains, both directions, web UI, README ⇒ **all required deliverables + the both-directions bonus secured.** Remaining is pure upside: more +5 domains (need the nanomag/seltox eval port), scaling subsets toward full OA sets for stronger headline numbers, and presentation polish. Minor known bug: NUL bytes in some nanozyme paper markdown crash that paper's `claude -p` call (caught by harness → counted as misses); stripping NULs before the call would lift 004 slightly.
 
 **After NUL fix + 005:** The NUL bug was fixed in `core/agent.py` (strip `\x00` before the call) and nanozymes **re-measured to 0.560 ± 0.035** (6/19 papers were crashing → all-misses; original 0.408 was a NUL artifact). Experiment **005** then added a representation-standardization post-step on the nanozymes agent: a single, provably-safe rule (micro-sign `µ`/U+00B5 → `μ`/U+03BC, the model's own inconsistent glyph → gold's consistent one) for a **deterministic +0.0097 macro-F1** (paired design cancels agent noise). Notably, 005 _rejected_ four other "fixes" (dash unification, spacing, case-folding, scaling factors) because gold is internally inconsistent on them — chasing them would fit the answer key, not standardize. A textbook honest result: small, isolated, generalizable, no overfitting — good material for the presentation's "rigor" story.
+
+**After 006 (seltox) + 007 (multimodal):** Seltox is a 3rd won domain (**0.516 vs 0.179, +0.337**) via the same table-aware recipe — no new technique → strong generalization. Two infra wins surfaced and now in `core`: the 300→900s `claude -p` timeout (large papers were timing out) and a **4-worker concurrent harness** (`HARNESS_CONCURRENCY`, ~4× faster) — enabled by the large usage quota. Added **usage instrumentation** (`core/agent.py` accumulator + `scripts/measure_cost.py`): extraction is **~$0.19 and ~10 s per paper** (equiv pay-per-token; flat-subscription actual). **007 tested the multimodal/vision path** (render pages → agent Reads images, infra in `core.papers.render_pages` + `run_claude(add_dirs, Read)`, mechanism verified — it really sees structure figures): **discarded — vision is WORSE for cocrystals** (0.342 vs 003's 0.478, ~3× cost). The model mis-reads 2D structures (worse SMILES source than a deterministic PubChem name lookup, 0.22 vs 0.44) and juggling 15–24 page images distracted the text extraction (every field dropped). Honest, important negative result; vision could still help where data lives _only_ in a figure with no name/text alternative (untested). Shipped solution unchanged (003 stays).
 
 ## Backlog — hypotheses & open questions
 
