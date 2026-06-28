@@ -79,6 +79,13 @@ def run_claude(
             shutil.copy(cred, Path(cfg) / '.credentials.json')
 
         env = {**os.environ, 'CLAUDE_CONFIG_DIR': cfg}
+        # Raise the per-response output-token budget so a long records array fits in ONE
+        # message. Without this, verbose many-record / many-field domains (synergy 29 cols,
+        # cytotoxicity 21) overflow the default cap mid-array: the model emits a "the prior
+        # JSON was truncated — append these objects" continuation that, under --max-turns 1,
+        # comes back as the (non-JSON) result and the whole paper is lost to []. It also ends
+        # the truncation-spiral calls that otherwise run to the 900s timeout. Overridable.
+        env.setdefault('CLAUDE_CODE_MAX_OUTPUT_TOKENS', '32000')
 
         # NOTE: no --bare — it strips auth ("Not logged in"). Isolation comes from
         # the creds-only CLAUDE_CONFIG_DIR + the cwd sandbox + --setting-sources ""
