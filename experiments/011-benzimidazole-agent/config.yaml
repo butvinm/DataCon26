@@ -1,0 +1,26 @@
+experiment: 011-benzimidazole-agent
+domain: benzimidazole
+
+agent:
+  model: claude-sonnet-4-6
+  max_turns: 1
+  allowed_tools: []          # text-only; no MCP/tools needed
+  permission_mode: bypassPermissions
+  system_prompt: null        # the full extraction prompt is the user prompt (prompt.md + paper md)
+
+technique:
+  recipe: port of 008-synergy (table-aware single-call MIC extraction + gold-dtype format normalization)
+  name_to_smiles: false      # compound_ids are paper codes (6a, 35b), not IUPAC names -> PubChem useless
+  smiles_canonicalization: true   # RDKit-canonicalize emitted smiles via core.eval.canon_smiles (002/003 lever)
+  micro_sign_standardization: true  # GREEK MU (U+03BC) -> MICRO SIGN (U+00B5) on string values (gold uses U+00B5)
+  format_normalization:
+    numeric_cols: 1          # target_value: OBJECT in raw gold -> verbatim, comma->period only (no .0)
+    smiles_cols: 1           # smiles: RDKit-canonicalized; missing -> NOT_DETECTED
+    text_cols: 5             # compound_id, target_type, target_relation, target_units, bacteria; missing -> NOT_DETECTED
+
+eval:
+  subset: core/subsets/benzimidazole.json   # 6 frozen papers
+  subset_size: 6
+  n_runs: 1
+  scorer: core.eval (Macro-F1)
+  baseline: core/baselines/benzimidazole_single_agent.csv (recomputed over the subset = 0.270)
