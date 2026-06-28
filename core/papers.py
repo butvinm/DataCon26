@@ -13,10 +13,30 @@ from pathlib import Path
 CACHE = Path(__file__).resolve().parent / 'cache'
 PDF_DIR = CACHE / 'pdfs'
 MD_DIR = CACHE / 'parsed'
+IMG_DIR = CACHE / 'images'
 
 
 def _slug(s: str) -> str:
     return re.sub(r'[^A-Za-z0-9._-]+', '_', str(s)).strip('_')
+
+
+def render_pages(article: str, dpi: int = 150, max_pages: int | None = 24) -> Path:
+    """Render a cached PDF's pages to PNGs (pymupdf), cached under core/cache/images/<slug>/.
+    Returns the image directory (containing page_001.png, ...). For the multimodal
+    agent, which Reads these images to see structure figures / plots the text loses.
+    """
+    import fitz
+
+    out = IMG_DIR / _slug(article)
+    if out.exists() and any(out.glob('page_*.png')):
+        return out
+    out.mkdir(parents=True, exist_ok=True)
+    doc = fitz.open(str(pdf_path(article)))
+    n = len(doc) if max_pages is None else min(len(doc), max_pages)
+    for i in range(n):
+        doc[i].get_pixmap(dpi=dpi).save(str(out / f'page_{i + 1:03d}.png'))
+    doc.close()
+    return out
 
 
 def _converter():

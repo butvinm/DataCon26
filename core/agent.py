@@ -57,6 +57,7 @@ def run_claude(
     system_prompt: str | None = None,
     model: str | None = None,
     allowed_tools: list[str] | None = None,
+    add_dirs: list[str] | None = None,
     mcp_config: str | None = None,
     max_turns: int = 1,
     permission_mode: str = 'bypassPermissions',
@@ -96,6 +97,8 @@ def run_claude(
             cmd += ['--system-prompt', system_prompt]
         if allowed_tools:
             cmd += ['--allowedTools', ','.join(allowed_tools)]
+        for d in (add_dirs or []):
+            cmd += ['--add-dir', d]
         if mcp_config:
             cmd += ['--mcp-config', mcp_config]
 
