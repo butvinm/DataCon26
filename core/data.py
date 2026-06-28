@@ -48,12 +48,13 @@ def eval_articles(dataset: str, df_gold_prepared: pd.DataFrame) -> list[str]:
     """The full set of articles ChemX scores over: unique open-access gold pdfs.
 
     For magnetic/seltox ChemX overrides this with set(np.load('src/<ds>_articles.npy')),
-    a fixed list that is NOT public. We return the verbatim ChemX constants.FIXED_ARTICLES
-    instead — RAW, not lowercased, because ChemX matches the raw npy strings against its
-    lowercased gold/pred frames, so the mixed-case entries deliberately match nothing.
-    These verbatim lists are incomplete (the real npy held ~2 more entries each, inferred
-    from the published metrics' denominators), so scoring over them reproduces the published
-    magnetic/seltox numbers only APPROXIMATELY. We deliberately do not invent the missing ids.
+    a fixed list that is not committed to the ChemX repo and not in the HF datasets. We
+    return constants.FIXED_ARTICLES, our exact reconstruction of those npy lists (verbatim
+    ChemX constants + the 2 missing entries each, recovered from ChemX's published
+    LLM/result/from_pdf/<ds>_result.csv) — RAW, not lowercased, because ChemX matches the
+    raw npy strings against its lowercased gold/pred frames, so the mixed-case entries
+    deliberately match nothing. Scoring over these 60/67 lists reproduces the published
+    magnetic/seltox per-field metrics EXACTLY (validate_eval, max diff ~2e-16).
     """
     if dataset in constants.FIXED_ARTICLE_DATASETS:
         return list(constants.FIXED_ARTICLES[dataset])

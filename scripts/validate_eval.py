@@ -2,8 +2,8 @@
 
 Scores the vendored single-agent predictions against the gold and checks the
 result matches metrics/metrics_<dataset>_from_single_agent.csv field for field.
-If this passes, core.eval IS the ChemX ruler and our experiment deltas are
-honest. Run: .venv/bin/python -m scripts.validate_eval [--dataset cocrystals|nanozymes]
+If this passes, core.eval IS the ChemX ruler and our experiment deltas are honest.
+Run: .venv/bin/python -m scripts.validate_eval [--dataset cocrystals|nanozymes|magnetic|seltox]
 """
 
 import argparse
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core import baseline, data, eval as evalmod
+from core import baseline, constants, data, eval as evalmod
 
 ROOT = Path(__file__).resolve().parent.parent
 TOL = 1e-6
@@ -31,12 +31,11 @@ PUBLISHED = {
 }
 PUBLISHED_MACRO = {'cocrystals': 0.296, 'nanozymes': 0.164, 'magnetic': 0.034, 'seltox': 0.045}
 
-# cocrystals + nanozymes are our faithfulness claim: STRICT 1e-6 match, and the process
-# exit code depends ONLY on these. magnetic/seltox are scored over the verbatim ChemX
-# article lists, but ChemX's true eval npy lists are not public and hold ~2 more entries
-# each — so these are INFORMATIONAL/approximate: we print the gap but never fail on it
-# (our scorer is byte-faithful; the reference article list is what's incomplete).
-APPROXIMATE = {'magnetic', 'seltox'}
+# All four datasets are a STRICT 1e-6 faithfulness claim and gate the exit code. magnetic/seltox
+# were once approximate (ChemX's eval npy lists aren't committed to the repo or the HF datasets),
+# but we reconstructed those lists exactly (verbatim ChemX constants + the 2 missing entries each,
+# recovered from ChemX's published LLM/result/from_pdf/<ds>_result.csv) — so scoring over them
+# now matches the published per-field metrics to ~2e-16. Nothing here is approximate anymore.
 
 
 def main() -> int:
@@ -51,8 +50,7 @@ def main() -> int:
     got = baseline.baseline_metrics(dataset, df_gold, articles)
     want = pd.read_csv(PUBLISHED[dataset], index_col=0)
 
-    approximate = dataset in APPROXIMATE
-    scope = "verbatim ChemX article list (npy not public — approximate)" if approximate else "open-access articles"
+    scope = "reconstructed ChemX fixed article list" if dataset in constants.FIXED_ARTICLE_DATASETS else "open-access articles"
     print(f"Dataset: {dataset} — scored {len(articles)} {scope}\n")
     cols = ['tp', 'fp', 'fn', 'precision', 'recall', 'f1']
     diff = (got[cols] - want[cols]).abs()
@@ -67,13 +65,6 @@ def main() -> int:
     want_macro = evalmod.macro_f1(want)
     print(f"\nMacro-F1: got {got_macro:.6f} | want {want_macro:.6f} | published {PUBLISHED_MACRO[dataset]}")
     print(f"Max abs per-field diff across all metrics: {max_diff:.2e}")
-
-    if approximate:
-        print(f"\nINFORMATIONAL (approximate) — {dataset}: ChemX's eval npy list is not public, so we")
-        print("score over the verbatim ChemX article list (incomplete: real npy holds ~2 more entries).")
-        print(f"got Macro-F1 {got_macro:.6f} vs published {PUBLISHED_MACRO[dataset]}; max field diff {max_diff:.2e}.")
-        print("Not a faithfulness pass/fail — our scorer is exact; the reference list is incomplete.")
-        return 0
 
     if max_diff <= TOL:
         print("\nPASS — core.eval reproduces ChemX exactly.")

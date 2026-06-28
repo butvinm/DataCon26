@@ -64,14 +64,16 @@ PDF_SUFFIX_DATASETS = ['cytotoxicity', 'seltox', 'synergy', 'magnetic']
 # Datasets scored against a fixed article subset stored as src/<ds>_articles.npy in ChemX.
 FIXED_ARTICLE_DATASETS = ['magnetic', 'seltox']
 
-# The fixed article lists ChemX scores magnetic/seltox over, ported VERBATIM from
-# ChemX LLM/src/constants.py. ChemX's actual eval lists live in src/magnetic_articles.npy
-# and src/seltox_articles.npy, which are NOT public. These verbatim constants are the
-# closest published equivalent, but they are incomplete: the published metrics' averaging
-# denominators imply the real npy lists held ~2 more entries each (magnetic 60 vs 58 here,
-# seltox 67 vs 65 here). So these lists reproduce the published magnetic/seltox numbers
-# only APPROXIMATELY. We deliberately DO NOT invent the missing identifiers — see the note
-# in data.eval_articles and core/README.md.
+# The fixed article lists ChemX scores magnetic/seltox over. ChemX's actual eval lists
+# live in src/magnetic_articles.npy and src/seltox_articles.npy, which are NOT committed
+# to the ai-chem/ChemX repo (referenced by LLM/src/metric_calc.py:188 but never published)
+# and are NOT in the HuggingFace datasets (those ship only the parquet train split). We
+# RECONSTRUCTED them exactly: the verbatim MAGNETIC/SELTOX_ARTICLES from ChemX
+# LLM/src/constants.py (58 / 65 entries) plus the 2 missing entries each, recovered from
+# the `pdf` column of ChemX's published prediction logs LLM/result/from_pdf/<ds>_result.csv
+# (60 / 67 unique pdfs — matching the published metrics' averaging denominators). With these
+# 60 / 67 lists, scripts.validate_eval reproduces the published magnetic/seltox per-field
+# metrics EXACTLY (max field diff ~2e-16). See data.eval_articles and core/README.md.
 MAGNETIC_ARTICLES = ['j.msec.2009.09.003.pdf', 'd0na00820f.pdf', '1.2739217.pdf',
        'nn305991e.pdf', 'nano12183159.pdf', 'd2ra04454d.pdf',
        'nano12173023.pdf', 'nano7120415.pdf',
@@ -93,7 +95,8 @@ MAGNETIC_ARTICLES = ['j.msec.2009.09.003.pdf', 'd0na00820f.pdf', '1.2739217.pdf'
        'c5nr00774g.pdf', 'nano11030627.pdf', 'nano10050907.pdf',
        'j.rinp.2024.107469.pdf', 'D2TC03144B.pdf', 'ma15062228.pdf',
        'nano12193304.pdf', 'acsomega.8b03004.pdf', 'ab7e6e.pdf',
-       's40580-014-0032-4.pdf']
+       's40580-014-0032-4.pdf',
+       'acsami.3c18334.pdf', 'j.heliyon.2023.e22876.pdf']
 
 SELTOX_ARTICLES = ['156_1-s2.0-S294982952400024X-main.pdf',
        '145_1-s2.0-S187853522200079X-main.pdf',
@@ -148,12 +151,14 @@ SELTOX_ARTICLES = ['156_1-s2.0-S294982952400024X-main.pdf',
        '117_1-s2.0-S240584402401291X-main.pdf',
        '118_1-s2.0-S1319610314001586-main.pdf',
        '128_1-s2.0-S2211715623002229-main.pdf',
-       '219_1-s2.0-S1018364720303001-main.pdf']
+       '219_1-s2.0-S1018364720303001-main.pdf',
+       '110_d3ra07733k.pdf', '191_1-s2.0-S1319562X21007725-main.pdf']
 
 # Per-dataset fixed article lists, keyed by FIXED_ARTICLE_DATASETS. These are the
-# verbatim ChemX constants; the true eval npy lists are not public and hold ~2 more
-# entries each, so scoring over these reproduces the published numbers only approximately.
+# reconstructed eval npy lists (60 magnetic / 67 seltox) — see the note above. Scoring
+# over them reproduces the published numbers EXACTLY (validate_eval, max diff ~2e-16).
 # Entries are matched RAW (NOT lowercased) against the lowercased gold/pred, exactly as
 # ChemX matches the raw npy against its lowercased frames — so the mixed case in these
-# lists (e.g. 'PhysRevB.80.064427.pdf') is load-bearing: uppercase entries match nothing.
+# lists (e.g. 'PhysRevB.80.064427.pdf', '191_1-s2.0-S1319562X21007725-main.pdf') is
+# load-bearing: uppercase entries match nothing and only dilute the averaging denominator.
 FIXED_ARTICLES = {'magnetic': MAGNETIC_ARTICLES, 'seltox': SELTOX_ARTICLES}
