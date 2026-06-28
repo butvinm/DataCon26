@@ -90,8 +90,13 @@ def run_claude(
         # NOTE: no --bare — it strips auth ("Not logged in"). Isolation comes from
         # the creds-only CLAUDE_CONFIG_DIR + the cwd sandbox + --setting-sources ""
         # + --strict-mcp-config (verified: the global skill-activation hook does not leak in).
+        # Prompt goes via STDIN, not argv. Passing it as an argv string caps usable paper
+        # size at the kernel's MAX_ARG_STRLEN (~128 KiB) → large papers raise OSError
+        # "[Errno 7] Argument list too long" before claude even runs, and the whole paper is
+        # lost to [] (diagnosed on synergy's 131 KB paper 72_...s12951-020-0588-6). `claude -p`
+        # with no positional prompt reads the prompt from stdin. stdin has no such size limit.
         cmd = [
-            CLAUDE_BIN, '-p', prompt,
+            CLAUDE_BIN, '-p',
             '--output-format', 'json',
             '--setting-sources', '',
             '--strict-mcp-config',
@@ -109,7 +114,7 @@ def run_claude(
         if mcp_config:
             cmd += ['--mcp-config', mcp_config]
 
-        proc = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(cmd, input=prompt, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
         if proc.returncode != 0 and not proc.stdout.strip():
             raise RuntimeError(f'claude -p failed (exit {proc.returncode}): {proc.stderr[:500]}')
         try:
