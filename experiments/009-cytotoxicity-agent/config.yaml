@@ -1,0 +1,25 @@
+experiment: 009-cytotoxicity-agent
+domain: cytotoxicity
+
+agent:
+  model: claude-sonnet-4-6
+  max_turns: 1
+  allowed_tools: []          # text-only; no MCP/tools needed
+  permission_mode: bypassPermissions
+  system_prompt: null        # the full extraction prompt is the user prompt (prompt.md + paper md)
+
+technique:
+  recipe: port of 006-seltox / 008-synergy (table-aware single-call extraction + gold-dtype format normalization)
+  name_to_smiles: false      # nanomaterials identified by formula, no structures
+  micro_sign_standardization: true   # U+00B5 -> U+03BC on string values (carried from 005)
+  format_normalization:
+    float_cols: 8            # raw float64 -> str(float(x)); missing -> nan (core_nm, size_in_medium_nm, hydrodynamic_nm, potential_mv, zeta_in_medium_mv, no_of_cells_cells_well, concentration, viability_%)
+    intnum_cols: 1           # time_hr: raw int64 -> integer string (no .0); missing -> NOT_DETECTED
+    text_cols: 12            # categorical; missing -> NOT_DETECTED (no binary flags in cytotoxicity)
+
+eval:
+  subset: core/subsets/cytotoxicity.json   # 10 frozen papers
+  subset_size: 10
+  n_runs: 1
+  scorer: core.eval (Macro-F1)
+  baseline: published 0.182; recomputed over the subset via core.baseline.baseline_metrics = 0.205
