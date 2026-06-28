@@ -24,6 +24,7 @@
     <a href="#how">How it works</a>
     <a href="#journey">Journey</a>
     <a href="#honesty">Honesty</a>
+    <a href="#cost">Cost</a>
     <a class="nav-cta" id="repo-link-nav" href="#" target="_blank" rel="noopener">Repo ↗</a>
   </nav>
 </header>
@@ -366,6 +367,54 @@
     extraction needs a logged-in Claude Code subscription (<code>claude -p</code>, not an API key); the
     agent is nondeterministic, so we report mean ± spread over 3 runs; two domains are won
     (co-crystals, nanozymes), the remaining ChemX domains are not yet ported.
+  </div>
+</section>
+
+<!-- ===================== COST ===================== -->
+<section id="cost" class="section">
+  <div class="section-head">
+    <span class="kicker">06 — Cost &amp; efficiency</span>
+    <h2>Cheap and fast, per paper</h2>
+    <p class="lede">
+      Measured on the shipped co-crystals extractor (9 papers, 4 concurrent <code>claude -p</code> calls).
+      Cost is <code>claude -p</code>'s <em>equivalent pay-per-token API</em> figure — actual spend is a flat
+      Claude Code subscription, not billed per call.
+    </p>
+  </div>
+
+  <div class="how-grid">
+    <div class="card">
+      <div class="how-tag">Cost</div>
+      <h3>~$0.19 / paper</h3>
+      <p>
+        Equivalent API cost ($1.73 for the 9-paper run). The paper text is largely served from
+        <strong>prompt cache</strong> (~16k cache-read tokens/paper), so the effective spend stays low.
+      </p>
+    </div>
+    <div class="card">
+      <div class="how-tag">Speed</div>
+      <h3>~9.5 s / paper</h3>
+      <p>
+        Wall-clock at 4× concurrency (~21 s/call run serially) — a full 9-paper domain pass finishes in
+        ~85 s. The harness parallelizes papers; each call is still a single hermetic agent.
+      </p>
+    </div>
+    <div class="card">
+      <div class="how-tag">Tokens</div>
+      <h3>~1.4k out / paper</h3>
+      <p>
+        Output is the JSON rows; input is ~16k tokens/paper (mostly cache-read). <strong>One</strong> call
+        per paper — no multi-agent fan-out, no retrieval round-trips.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>At a glance:</strong> extraction is ~$0.19 and ~10 s per paper. A 3-run domain eval
+    (e.g. 19 papers × 3 ≈ 57 calls) is on the order of <b>$10</b> equivalent API cost; the whole
+    project's experiments are roughly <b>$100–200</b> equivalent — and <b>$0 marginal</b> on the flat
+    subscription. Numbers are self-reported by the runner (<code>core/agent.py</code> usage accumulator);
+    reproduce with <code>scripts/measure_cost.py</code>.
   </div>
 </section>
 
