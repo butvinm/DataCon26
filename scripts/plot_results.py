@@ -18,9 +18,9 @@ OUT = ROOT / 'assets' / 'results.png'
 
 # domain: (ours_mean, ours_std, subset_baseline, published_fullset_baseline, subset_n)
 RESULTS = {
-    'Co-crystals\n(small molecules)': (0.478, 0.001, 0.345, 0.296, 9),
-    'Nanozymes\n(nanomaterials)': (0.560, 0.035, 0.2538, 0.164, 19),
-    'SelTox\n(nanomaterials)': (0.516, 0.029, 0.1787, 0.045, 11),
+    'Co-crystals\n(малые молекулы)': (0.478, 0.001, 0.345, 0.296, 9),
+    'Nanozymes\n(наноматериалы)': (0.560, 0.035, 0.2538, 0.164, 19),
+    'SelTox\n(наноматериалы)': (0.516, 0.029, 0.1787, 0.045, 11),
 }
 
 
@@ -35,12 +35,12 @@ def main() -> None:
     w = 0.36
     fig, ax = plt.subplots(figsize=(8, 5))
 
-    b1 = ax.bar([i - w / 2 for i in x], base, w, label='Single-agent baseline (subset)', color='#b0b7c3')
-    b2 = ax.bar([i + w / 2 for i in x], ours, w, yerr=errs, capsize=5, label='Ours (3-run mean ± spread)', color='#2e7d32')
+    b1 = ax.bar([i - w / 2 for i in x], base, w, label='Single-agent бейзлайн (подвыборка)', color='#b0b7c3')
+    b2 = ax.bar([i + w / 2 for i in x], ours, w, yerr=errs, capsize=5, label='Наше решение (среднее 3 прогонов ± разброс)', color='#2e7d32')
 
     for i, p in enumerate(pub):
         ax.hlines(p, i - w, i + w, colors='#888', linestyles='dashed', linewidth=1)
-        ax.text(i + w, p, f' ChemX full-set {p:.3f}', va='center', fontsize=8, color='#666')
+        ax.text(i + w, p, f' ChemX полный набор {p:.3f}', va='center', fontsize=8, color='#666')
 
     for rects in (b1, b2):
         for r in rects:
@@ -54,8 +54,8 @@ def main() -> None:
     ax.set_xticks(list(x))
     ax.set_xticklabels(labels)
     ax.set_ylabel('Macro-F1')
-    ax.set_ylim(0, max(ours) + 0.15)
-    ax.set_title('ChemX extraction — ours vs single-agent baseline\n(open-access subsets; baseline recomputed on the same papers)')
+    ax.set_ylim(0, max(ours) + 0.28)
+    ax.set_title('Качество экстракции: наше решение vs single-agent бейзлайн\n(open-access подвыборки; бейзлайн пересчитан на тех же статьях)')
     ax.legend(loc='upper right')
     ax.grid(axis='y', alpha=0.3)
     fig.tight_layout()
