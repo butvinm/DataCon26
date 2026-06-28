@@ -20,6 +20,7 @@ OUT = ROOT / 'assets' / 'results.png'
 RESULTS = {
     'Co-crystals\n(small molecules)': (0.478, 0.001, 0.345, 0.296, 9),
     'Nanozymes\n(nanomaterials)': (0.560, 0.035, 0.2538, 0.164, 19),
+    'SelTox\n(nanomaterials)': (0.516, 0.029, 0.1787, 0.045, 11),
 }
 
 
