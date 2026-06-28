@@ -1,0 +1,27 @@
+experiment: 010-magnetic-agent
+domain: magnetic
+
+agent:
+  model: claude-sonnet-4-6
+  max_turns: 1
+  allowed_tools: []          # text-only; no MCP/tools needed
+  permission_mode: bypassPermissions
+  system_prompt: null        # the full extraction prompt is the user prompt (prompt.md + paper md)
+
+technique:
+  recipe: port of 006-seltox / 008-synergy (table-aware single-call extraction + gold-dtype format normalization)
+  name_to_smiles: false      # inorganic nanoparticles, no structures
+  micro_sign_standardization: true   # U+00B5 -> U+03BC on string values (carried from 005)
+  format_normalization:
+    derived_from: tests/fixtures/magnetic_gold.csv (raw dtypes, at import)
+    float_cols: 9            # raw float64 -> str(float(x)); missing -> nan (decisive lever)
+    textnum_cols: 7          # object numeric -> verbatim (period decimal, signs kept, no .0 forcing); missing -> nan
+    text_cols: 8             # categorical; missing -> NOT_DETECTED
+
+eval:
+  gold: tests/fixtures/magnetic_gold.csv   # LOCAL fixture (FIXED_ARTICLE_DATASET), not HuggingFace
+  subset: core/subsets/magnetic.json       # 10 frozen papers
+  subset_size: 10
+  n_runs: 1
+  scorer: core.eval (Macro-F1)
+  baseline: core/baselines/magnetic_single_agent.csv (recomputed over the subset)
