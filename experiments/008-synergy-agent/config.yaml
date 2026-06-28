@@ -1,0 +1,25 @@
+experiment: 008-synergy-agent
+domain: synergy
+
+agent:
+  model: claude-sonnet-4-6
+  max_turns: 1
+  allowed_tools: []          # text-only; no MCP/tools needed
+  permission_mode: bypassPermissions
+  system_prompt: null        # the full extraction prompt is the user prompt (prompt.md + paper md)
+
+technique:
+  recipe: port of 006-seltox (table-aware single-call extraction + gold-dtype format normalization)
+  name_to_smiles: false      # nanoparticles + named drugs, no structures
+  micro_sign_standardization: true   # U+00B5 -> U+03BC on string values (carried from 005)
+  format_normalization:
+    float_cols: 17           # raw float64 -> str(float(x)); missing -> nan
+    textnum_cols: 2          # NP_size_min_nm, zeta_potential_mV: verbatim text; missing -> nan
+    text_cols: 10            # categorical; missing -> NOT_DETECTED (no binary flags in synergy)
+
+eval:
+  subset: core/subsets/synergy.json   # 13 frozen papers
+  subset_size: 13
+  n_runs: 3
+  scorer: core.eval (Macro-F1)
+  baseline: core/baselines/synergy_single_agent.csv (recomputed over the subset)
