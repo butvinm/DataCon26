@@ -70,5 +70,5 @@ def eval_subset(dataset: str, df_gold_prepared: pd.DataFrame, n: int = 8) -> lis
     from pathlib import Path
     frozen = Path(__file__).resolve().parent / 'subsets' / f'{dataset}.json'
     if frozen.exists():
-        return json.loads(frozen.read_text())
+        return [str(a).lower() for a in json.loads(frozen.read_text())]
     return eval_articles(dataset, df_gold_prepared)[:n]
