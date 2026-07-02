@@ -19,7 +19,9 @@ Adding a domain later is a prompt + schema entry: drop a prompt under
 
 import json
 import logging
+import os
 import re
+import threading
 import time
 import urllib.parse
 from dataclasses import dataclass
@@ -68,7 +70,20 @@ DOMAINS: dict[str, DomainConfig] = {
 
 _cache: dict | None = None
 
+# Guards _cache, its persisted file, and RESOLUTION_LOG: resolve_to_smiles runs
+# from harness worker threads (HARNESS_CONCURRENCY), so cache reads/writes and the
+# log append must not interleave.
+_cache_lock = threading.Lock()
+
 RESOLUTION_LOG: list[tuple[str, bool]] = []
+
+
+def reset_resolution_log() -> None:
+    """Clear the in-process resolution log so a fresh run's hit-rate isn't
+    contaminated by a previous run's entries in the same process.
+    """
+    with _cache_lock:
+        RESOLUTION_LOG.clear()
 
 
 def _load_cache() -> dict:
@@ -86,8 +101,15 @@ def _load_cache() -> dict:
 
 
 def _save_cache() -> None:
-    if _cache is not None:
-        CACHE_PATH.write_text(json.dumps(_cache, indent=2, sort_keys=True))
+    """Persist the cache atomically: write a sibling temp file, then os.replace
+    it over CACHE_PATH so a concurrent writer can never observe a partial file.
+    """
+    if _cache is None:
+        return
+    payload = json.dumps(_cache, indent=2, sort_keys=True)
+    tmp = CACHE_PATH.with_suffix(f'.{os.getpid()}.{threading.get_ident()}.tmp')
+    tmp.write_text(payload)
+    os.replace(tmp, CACHE_PATH)
 
 
 def _pubchem_lookup(name: str) -> str | None:
@@ -105,7 +127,9 @@ def _pubchem_lookup(name: str) -> str | None:
             return None
         if r.status_code == 200:
             smiles = r.text.strip().splitlines()[0].strip() if r.text.strip() else ''
-            return smiles or None
+            if smiles:
+                return smiles
+            continue
         if r.status_code == 404:
             return None
         if r.status_code == 400:
@@ -120,19 +144,22 @@ def resolve_to_smiles(name: str) -> str:
     failure. Cached in-process and persisted to pubchem_cache.json. Records the
     attempt in RESOLUTION_LOG so callers can compute the hit-rate.
     """
-    cache = _load_cache()
-    if name in cache:
-        cached = cache[name]
-        RESOLUTION_LOG.append((name, cached is not None))
-        return cached if cached is not None else NOT_DETECTED
+    with _cache_lock:
+        cache = _load_cache()
+        if name in cache:
+            cached = cache[name]
+            RESOLUTION_LOG.append((name, cached is not None))
+            return cached if cached is not None else NOT_DETECTED
 
     time.sleep(POLITE_SLEEP)
     raw = _pubchem_lookup(name)
     canon = core.eval.canon_smiles(raw) if raw else None
 
-    cache[name] = canon
-    _save_cache()
-    RESOLUTION_LOG.append((name, canon is not None))
+    with _cache_lock:
+        cache = _load_cache()
+        cache[name] = canon
+        _save_cache()
+        RESOLUTION_LOG.append((name, canon is not None))
     return canon if canon is not None else NOT_DETECTED
 
 
